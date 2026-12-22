@@ -1,0 +1,26 @@
+plugins {
+    id 'com.android.application'
+}
+android {
+    namespace 'org.example.cap'
+    compileSdk 36
+    defaultConfig {
+        // v2 is a separate install; import a v1 backup to migrate safely.
+        applicationId 'org.example.cap.next'
+        minSdk 29
+        targetSdk 35
+        testInstrumentationRunner 'org.example.cap.LabProbe'
+        versionCode 34
+        versionName '5.0.0-lab'
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+
+dependencies {
+    implementation project(':protection')
+    implementation 'androidx.viewpager:viewpager:1.1.0'
+    implementation 'com.journeyapps:zxing-android-embedded:4.3.0'
+    // CaptureManager calls ContextCompat and ActivityCompat when the camera opens.
+    implementation 'androidx.core:core:1.17.0'
+}
+

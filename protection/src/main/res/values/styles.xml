@@ -1,0 +1,20 @@
+<resources>
+    <style name="ZenTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#006958</item>
+        <item name="android:windowBackground">#F5F7F2</item>
+        <item name="android:navigationBarColor">#F5F7F2</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:statusBarColor">#F5F7F2</item>
+    </style>
+    <style name="ZenPause" parent="ZenTheme">
+        <item name="android:windowBackground">#102F2B</item>
+        <item name="android:colorBackground">#102F2B</item>
+        <item name="android:windowDisablePreview">true</item>
+        <item name="android:windowIsTranslucent">false</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+</resources>

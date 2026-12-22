@@ -1,0 +1,29 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_container" android:layout_width="match_parent"
+    android:layout_height="match_parent" android:orientation="vertical"
+    android:padding="8dp" android:background="@drawable/widget_dark">
+    <LinearLayout android:id="@+id/w_header" android:layout_width="match_parent" android:layout_height="32dp">
+        <FrameLayout android:id="@+id/w_brand" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"/>
+        <ImageView android:id="@+id/w_options" android:layout_width="38dp" android:layout_height="match_parent" android:scaleType="centerInside"/>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <FrameLayout android:id="@+id/w_main" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"/>
+        <LinearLayout android:id="@+id/w_pair" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:orientation="vertical">
+            <FrameLayout android:id="@+id/w_side1" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"/>
+            <FrameLayout android:id="@+id/w_side2" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"/>
+        </LinearLayout>
+        <FrameLayout android:id="@+id/w_side" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/w_bottom" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <FrameLayout android:id="@+id/w_below" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"/>
+        <FrameLayout android:id="@+id/w_below2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"/>
+        <LinearLayout android:id="@+id/w_stack" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:orientation="vertical">
+            <FrameLayout android:id="@+id/w_lower1" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"/>
+            <FrameLayout android:id="@+id/w_lower2" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"/>
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/w_actions" android:layout_width="match_parent" android:layout_height="44dp">
+        <FrameLayout android:id="@+id/w_action1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"/>
+        <FrameLayout android:id="@+id/w_action2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"/>
+    </LinearLayout>
+</LinearLayout>

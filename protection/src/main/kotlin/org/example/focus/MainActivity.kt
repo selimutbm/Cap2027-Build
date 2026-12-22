@@ -1,0 +1,1526 @@
+package org.example.focus
+
+import android.app.Activity
+import android.net.VpnService
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import zen.web.*
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.provider.Settings
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.*
+import androidx.core.graphics.drawable.toBitmap
+import kotlinx.coroutines.*
+import zen.*
+import java.text.SimpleDateFormat
+import java.util.*
+
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import androidx.activity.compose.BackHandler
+import androidx.activity.enableEdgeToEdge
+
+private val ink:Color @Composable get()=MaterialTheme.colorScheme.onBackground
+private val muted:Color @Composable get()=MaterialTheme.colorScheme.onSurfaceVariant
+private val jade:Color @Composable get()=MaterialTheme.colorScheme.primary
+private val paper:Color @Composable get()=MaterialTheme.colorScheme.surface
+private val bg:Color @Composable get()=MaterialTheme.colorScheme.background
+private val forest=Color(0xFF103E37)
+private val leaf=Color(0xFFD9F9AC)
+private val shape=RoundedCornerShape(22.dp)
+private val light=lightColorScheme(primary=Color(0xFF006B54),onPrimary=Color.White,
+    background=Color(0xFFF3F6F1),surface=Color.White,onBackground=forest,onSurface=forest,
+    onSurfaceVariant=Color(0xFF526C64),secondaryContainer=leaf,onSecondaryContainer=forest)
+private val dark=darkColorScheme(primary=leaf,onPrimary=forest,background=Color(0xFF0D1816),
+    surface=Color(0xFF192A26),onBackground=Color(0xFFEDF6EC),onSurface=Color(0xFFEDF6EC),
+    onSurfaceVariant=Color(0xFFB4C9C1),secondaryContainer=forest,onSecondaryContainer=leaf)
+
+class MainActivity: ComponentActivity() {
+    private val coordinator get()=(application as ZenApplication).coordinator
+    private val jobs=CoroutineScope(SupervisorJob()+Dispatchers.Main.immediate)
+    private val export=registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri:Uri? ->
+        if(uri!=null) {
+            val text=coordinator.report()
+            jobs.launch {
+                val ok=withContext(Dispatchers.IO) { runCatching {
+                    requireNotNull(contentResolver.openOutputStream(uri,"wt")).bufferedWriter().use {it.write(text)}
+                }.isSuccess }
+                Toast.makeText(this@MainActivity,if(ok)"Log saved" else "Could not save log",Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+    private val consent=registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        if(it.resultCode==Activity.RESULT_OK && VpnService.prepare(this)==null)enableWeb()
+        else {Metrics.incident("VPN consent declined");Web.service.value="VPN consent declined"}
+    }
+    private fun enableWeb(){
+        if(!Web.edit {it.copy(requested=true)})return
+        Web.service.value="Starting…"
+        runCatching { startForegroundService(Intent(this,WebVpn::class.java)) }.onFailure {
+            Web.interrupted()
+            Metrics.incident("Cannot start VPN")
+            Web.service.value="Cannot start VPN"
+        }
+    }
+    private var visibleScreen by mutableStateOf(false)
+    private fun setWeb(on:Boolean){
+        if(!on && Strict.scope?.web==true){Strict.deny("The VPN switch is protected.");return}
+        if(!on) {
+            if(!Web.edit { it.copy(requested=false) })return
+            startService(Intent(this,WebVpn::class.java).setAction("web.stop"))
+            return
+        }
+        val cm=getSystemService(ConnectivityManager::class.java)
+        if(cm.getNetworkCapabilities(cm.activeNetwork)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN)==true){
+            Metrics.incident("VPN conflict")
+            Web.service.value="Disconnect your other VPN first"
+            return
+        }
+        runCatching {
+            val request=VpnService.prepare(this)
+            if(request!=null)consent.launch(request) else enableWeb()
+        }.onFailure { Web.service.value="VPN unavailable" }
+    }
+    override fun onCreate(savedInstanceState:Bundle?) {
+        super.onCreate(savedInstanceState)
+        Web.init(this)
+        enableEdgeToEdge()
+        setContent {
+            MaterialTheme(colorScheme=if(isSystemInDarkTheme())dark else light) {
+                val d by coordinator.ui.collectAsState()
+                var strictPage by rememberSaveable {mutableStateOf(false)}
+                val notice by Strict.notice.collectAsState()
+                var websites by rememberSaveable {mutableStateOf(false)}
+                var settingsOpen by rememberSaveable {mutableStateOf(false)}
+                var draft by remember { mutableStateOf<Rule?>(null) }
+                if(notice.isNotEmpty())AlertDialog(onDismissRequest={Strict.notice.value=""},title={Text("Strict Mode")},
+                    text={Text(notice+" Request an unlock to make this change.")},
+                    confirmButton={TextButton(onClick={
+                        Strict.notice.value=""
+                        if(draft==null){settingsOpen=false;websites=false;strictPage=true}
+                    }){Text(if(draft==null)"Open Strict Mode" else "OK")}},
+                    dismissButton={if(draft==null)TextButton(onClick={Strict.notice.value=""}){Text("Cancel")}})
+                var picking by remember {mutableStateOf(false)}
+
+                val ctx=LocalContext.current
+                val apps by produceState<List<Installed>>(emptyList(),picking) {
+                    if(picking)value=withContext(Dispatchers.IO){ctx.apps()}
+                }
+                fun edit(r:Rule) {
+                    draft=r
+                    picking=r.apps.isEmpty()
+                }
+                fun back(){
+                    if(picking && draft?.apps?.isNotEmpty()==true)picking=false
+                    else {draft=null;picking=false}
+                }
+                BackHandler(draft!=null || settingsOpen || websites || strictPage) {
+                    if(draft!=null) back() else {settingsOpen=false;websites=false;strictPage=false}
+                }
+                Scaffold(containerColor=bg,contentWindowInsets=WindowInsets.safeDrawing) { padding ->
+                    Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).padding(horizontal=18.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(vertical=8.dp),verticalAlignment=Alignment.CenterVertically) {
+                            if(settingsOpen || websites || strictPage) HeaderButton(true){settingsOpen=false;websites=false;strictPage=false}
+                            Text(when {
+                                picking -> "Choose apps"
+                                draft!=null -> "Edit rule"
+                                strictPage -> "Strict Mode"
+                                websites -> "Web protection"
+                                settingsOpen -> "Settings"
+                                else -> "Protection"
+                            },fontSize=26.sp,letterSpacing=(-0.7).sp,fontWeight=FontWeight.Bold,
+                                modifier=Modifier.weight(1f),color=ink)
+                            if(draft!=null)TextButton(onClick={back()}){Text("Cancel")}
+                            else if(!settingsOpen && !websites && !strictPage)HeaderButton(false){settingsOpen=true}
+                        }
+                        val r=draft
+                        if(!d.ready)Text(d.status)
+                        else if(r!=null) {
+                            if(picking) Picker(apps,r.apps){ selected ->
+                                draft=r.copy(apps=selected)
+                                picking=false
+                            } else Editor(r,d.config.rules.any { it.id==r.id },
+                                {draft=it},{picking=true}) { saved ->
+                                val rules=d.config.rules.filterNot { it.id==r.id }+listOfNotNull(saved)
+                                val next=Config(rules,d.config.enabled && rules.any { it.enabled })
+                                if(Strict.allowApp(d.config,next)){coordinator.change(next);draft=null}
+                            }
+                        } else if(strictPage) StrictPage(d,visibleScreen) else if(settingsOpen) {
+                            Diagnostics(d,visibleScreen,coordinator::change) { export.launch("Cap2027-log.txt") }
+                        } else if(websites) WebDetails() else Overview(d,coordinator::change,{settingsOpen=true},::edit,{websites=true},::setWeb,{strictPage=true})
+                    }
+                }
+            }
+        }
+    }
+    override fun onResume(){
+        super.onResume()
+        Strict.checkTime()
+        visibleScreen=true
+        coordinator.resumed()
+        if(Web.live!=null && VpnService.prepare(this)!=null){
+            Strict.event("VPN permission lost")
+            Web.service.value="VPN permission lost"
+            Web.interrupted()
+            Metrics.incident("VPN permission lost")
+            startService(Intent(this,WebVpn::class.java).setAction("web.stop"))
+        }
+    }
+    override fun onPause(){visibleScreen=false;Strict.checkTime();coordinator.paused();super.onPause()}
+    override fun onDestroy(){jobs.cancel();super.onDestroy()}
+}
+
+@Composable private fun Panel(content:@Composable ColumnScope.()->Unit) {
+    Column(Modifier.fillMaxWidth().clip(shape).background(paper).padding(18.dp),
+        verticalArrangement=Arrangement.spacedBy(10.dp),content=content)
+}
+@Composable private fun Note(text:String) {
+    Text(text,color=muted,fontSize=14.sp,lineHeight=20.sp)
+}
+@Composable private fun Heading(text:String) {
+    Text(text,fontSize=18.sp,lineHeight=23.sp,fontWeight=FontWeight.SemiBold,color=ink)
+}
+@Composable private fun AppIcon(pkg:String) {
+    val context=LocalContext.current
+    val image by produceState<ImageBitmap?>(null,pkg) {
+        value=withContext(Dispatchers.IO) {runCatching {
+            context.packageManager.getApplicationIcon(pkg).toBitmap(128,128).asImageBitmap()
+        }.getOrNull()}
+    }
+    Box(Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).background(bg)) {
+        image?.let { Image(bitmap=it,contentDescription=null,modifier=Modifier.fillMaxSize()) }
+    }
+}
+
+
+private fun fresh()=Rule(UUID.randomUUID().toString(),"",emptySet())
+private fun Rule.title(ctx:android.content.Context)=name.ifBlank {
+    if(apps.size==1)ctx.label(apps.first()) else "${apps.size} apps"
+}
+private fun Int.clock()=String.format(Locale.ROOT,"%02d:%02d",this/60,this%60)
+private fun Rule.summary():String {
+    val result=mutableListOf<String>()
+    val count=periods.count { it.enabled }
+    if(count>0)result.add(if(count==1)"1 schedule" else "$count schedules")
+    if(strict && count==0)result.add("No active schedules")
+    if(!strict) {
+        result.add(duration(waitSeconds)+" wait")
+        result.add(allowSeconds?.let {duration(it)+" access"}?:"No limit")
+        if(opens>0)result.add("$opens opens")
+        if(minutes>0)result.add("$minutes min/day")
+    }
+    if(!strict && start!=end)result.add(start.clock()+" – "+end.clock())
+    if(!strict && days!=127)result.add(listOf("Mo","Tu","We","Th","Fr","Sa","Su").filterIndexed { i,_ -> days and (1 shl i)!=0 }.joinToString(" "))
+    return result.joinToString(" · ")
+}
+@Composable private fun Feed(content:@Composable ColumnScope.()->Unit) {
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom=24.dp),
+        verticalArrangement=Arrangement.spacedBy(14.dp),content=content)
+}
+@Composable private fun HeaderButton(back:Boolean,action:()->Unit) {
+    val tint=ink
+    IconButton(onClick=action,modifier=Modifier.semantics {
+        contentDescription=if(back)"Back" else "Settings"
+    }) {
+        Canvas(Modifier.size(24.dp)) {
+            val u=size.width/24f
+            if(back) {
+                val tip=Offset(4*u,12*u)
+                for(point in listOf(Offset(20*u,12*u),Offset(11*u,5*u),Offset(11*u,19*u)))
+                    drawLine(tint,tip,point,2*u,StrokeCap.Round)
+            } else {
+                val rim=Path()
+                for(i in 0 until 8) for((j,radius) in listOf(0 to 8.3,1 to 8.3,2 to 10.6,4 to 10.6,5 to 8.3).withIndex()){
+                    val theta=(i*6+radius.first-3)*Math.PI/24
+                    val x=center.x+(kotlin.math.cos(theta)*radius.second*u).toFloat()
+                    val y=center.y+(kotlin.math.sin(theta)*radius.second*u).toFloat()
+                    if(i==0 && j==0)rim.moveTo(x,y) else rim.lineTo(x,y)
+                }
+                rim.close()
+                drawPath(rim,tint,style=Stroke(1.7f*u,join=StrokeJoin.Round))
+                drawCircle(tint,3.3f*u,style=Stroke(1.8f*u))
+            }
+        }
+    }
+}
+
+@Composable private fun Overview(d:Dashboard,change:(Config)->Unit,settings:()->Unit,edit:(Rule)->Unit,web:()->Unit,toggle:(Boolean)->Unit,strict:()->Unit) {
+    val c=d.config
+    val issue=d.access.problem(c.mode)
+    val scheduleIndex=remember(c){ScheduleIndex(c)}
+    val clock=if(d.running && c.rules.any {rule->rule.enabled && rule.periods.any{it.enabled}})homeClock() else null
+    val count=c.rules.filter { it.enabled }.flatMap { it.apps }.distinct().size
+    val ctx=LocalContext.current
+    LazyColumn(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(10.dp),
+        contentPadding=PaddingValues(bottom=10.dp)) {
+        item("engine") {
+            Row(Modifier.fillMaxWidth().clip(shape).background(forest)
+                .clickable(enabled=issue!=null,onClick=settings).padding(horizontal=20.dp,vertical=18.dp),
+                verticalAlignment=Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Focus protection",color=Color.White,fontWeight=FontWeight.SemiBold,fontSize=18.sp)
+                    Spacer(Modifier.height(5.dp))
+                    val status=when {
+                        issue!=null -> "Finish setup  →"
+                        count==0 -> if(c.rules.isEmpty())"Add a rule to start" else "All rules off"
+                        d.running -> "Active"
+                        else -> "Paused"
+                    }
+                    val suffix=if(issue==null && count>0)"  ·  $count "+if(count==1)"app" else "apps" else ""
+                    Text(status+suffix,color=leaf,fontSize=15.sp)
+                }
+                Switch(d.running,{change(c.copy(enabled=it))},enabled=issue==null && count>0,
+                    colors=SwitchDefaults.colors(checkedTrackColor=leaf,checkedThumbColor=forest))
+            }
+        }
+        if(!d.running && issue==null && d.status !in listOf("Off","Rule off","Stopped","Active"))
+            item { Note(d.status) }
+        item("commitment"){
+            val lock by Strict.current.collectAsState()
+            Row(Modifier.fillMaxWidth().heightIn(min=48.dp).clickable(onClick=strict).padding(horizontal=4.dp),
+                verticalAlignment=Alignment.CenterVertically){
+                Text("Strict Mode",Modifier.weight(1f),fontWeight=FontWeight.SemiBold,color=ink)
+                Text(when{lock==null->"Off  ›";lock?.request!=null->"Unlock pending  ›";else->"On  ›"},
+                    color=if(lock==null)muted else jade,fontWeight=FontWeight.SemiBold)
+            }
+        }
+        item("new") {
+            Row(Modifier.fillMaxWidth().padding(top=6.dp),verticalAlignment=Alignment.CenterVertically) {
+                Text("App rules",Modifier.weight(1f),fontWeight=FontWeight.Bold,fontSize=20.sp,color=ink)
+                Button(onClick={edit(fresh())},contentPadding=PaddingValues(horizontal=16.dp,vertical=8.dp)) {
+                    Text("+  New rule")
+                }
+            }
+        }
+        item("snaplab") {
+            OutlinedButton(onClick={ctx.startActivity(Intent(ctx,SnapLabActivity::class.java))},
+                modifier=Modifier.fillMaxWidth()){Text("Snapchat · Diagnostic")}
+        }
+        if(c.rules.isEmpty())item { Note("Select one app or share limits across a group.") }
+        items(c.rules,key={it.id}) { r ->
+            val names=remember(r.apps){r.apps.joinToString(", "){ctx.label(it)}}
+            Row(Modifier.fillMaxWidth().clip(shape).background(paper).clickable {edit(r)}
+                .padding(start=14.dp,end=12.dp,top=15.dp,bottom=15.dp),verticalAlignment=Alignment.CenterVertically) {
+                Row(Modifier.weight(1f).alpha(if(r.enabled)1f else .62f),verticalAlignment=Alignment.CenterVertically) {
+                    AppIcon(r.apps.first())
+                    Column(Modifier.weight(1f).padding(horizontal=12.dp),verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                        Text(r.title(ctx),fontWeight=FontWeight.SemiBold,fontSize=17.sp,color=ink,
+                            maxLines=2,overflow=TextOverflow.Ellipsis)
+                        if(r.apps.size>1 || r.name.isNotBlank())
+                            Text(names,color=jade,fontSize=13.sp,lineHeight=17.sp,maxLines=2,overflow=TextOverflow.Ellipsis)
+                        Note(r.summary())
+                        if(clock!=null) scheduleIndex.summary(r,clock)?.let { status->
+                            Text(status,color=jade,fontWeight=FontWeight.SemiBold,fontSize=14.sp)
+                        }
+                    }
+                }
+                Switch(r.enabled,{v ->
+                    val list=c.rules.map { if(it.id==r.id)it.copy(enabled=v) else it }
+                    change(Config(list,c.enabled && list.any { it.enabled }))
+                })
+            }
+        }
+        item("web"){WebPanel(web,toggle)}
+    }
+}
+@Composable private fun Metric(name:String,value:String) {
+    Column {
+        Text(value,fontSize=21.sp,fontWeight=FontWeight.Bold,color=ink)
+        Note(name)
+    }
+}
+@Composable private fun Progress(r:Rule,h:History,today:LocalDate,edit:()->Unit) {
+    val ctx=LocalContext.current
+    val s=h.rows.firstOrNull { it.key=="group/"+r.id && it.day==today }?:Daily(today,r.id)
+    Panel {
+        Row(Modifier.fillMaxWidth().clickable {edit()},verticalAlignment=Alignment.CenterVertically) {
+            AppIcon(r.apps.first())
+            Column(Modifier.weight(1f).padding(start=12.dp)) {
+                Heading(r.title(ctx))
+                Note(r.summary())
+            }
+        }
+        if(!r.strict){
+            if(r.minutes>0)Meter("~ "+duration((s.millis/1000).toInt())+" / ${r.minutes} min",s.millis/(r.minutes*60000f))
+            if(r.opens>0)Meter("${s.opens} / ${r.opens} unlocks",s.opens.toFloat()/r.opens)
+        }
+    }
+}
+@Composable private fun Meter(label:String,f:Float) {
+    Note(label)
+    Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(bg)){
+        Box(Modifier.fillMaxHeight().fillMaxWidth(f.coerceIn(0f,1f)).background(jade))
+    }
+}
+@Composable private fun ColumnScope.Picker(apps:List<Installed>,initial:Set<String>,done:(Set<String>)->Unit) {
+    var selected by remember { mutableStateOf(initial) }
+    var query by remember { mutableStateOf("") }
+    OutlinedTextField(query,{query=it},placeholder={Text("Search apps")},singleLine=true,
+        modifier=Modifier.fillMaxWidth(),shape=shape)
+    Spacer(Modifier.height(10.dp))
+    Note("Pick one or more. Essential apps are protected.")
+    val list=apps.filter { it.label.contains(query,true) || it.pkg.contains(query,true) }
+    LazyColumn(Modifier.weight(1f),contentPadding=PaddingValues(vertical=10.dp)){
+        items(list,key={it.pkg}) { app ->
+            val checked=app.pkg in selected
+            Row(Modifier.fillMaxWidth().clip(shape).background(if(checked)MaterialTheme.colorScheme.secondaryContainer else bg)
+                .clickable(enabled=!app.protected || checked) {selected=if(checked)selected-app.pkg else selected+app.pkg}
+                .padding(10.dp),verticalAlignment=Alignment.CenterVertically) {
+                AppIcon(app.pkg)
+                Text(app.label,Modifier.weight(1f).padding(horizontal=10.dp),maxLines=1,overflow=TextOverflow.Ellipsis)
+                if(app.protected) Note("Protected") else Checkbox(checked,null)
+            }
+        }
+    }
+    Button(onClick={done(selected)},enabled=selected.isNotEmpty(),modifier=Modifier.fillMaxWidth().padding(vertical=8.dp)){
+        Text("Next · ${selected.size} selected")
+    }
+}
+
+@Composable private fun RowScope.NumberBox(name:String,value:String,max:Int,update:(String)->Unit) {
+    OutlinedTextField(value,{ if(it.length<=5 && it.all { c-> c in '0'..'9' })update(it) },
+        modifier=Modifier.weight(1f),label={Text(name,fontSize=13.sp)},singleLine=true,
+        isError=(value.toIntOrNull()?:0)>max,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))
+}
+private fun dayText(days:Int)=when(days){
+    127 -> "Every day"
+    31 -> "Weekdays"
+    96 -> "Weekends"
+    else -> listOf("Mon","Tue","Wed","Thu","Fri","Sat","Sun").filterIndexed{i,_->days and (1 shl i)!=0}.joinToString(" ")
+}
+private fun BlockPeriod.hours()=if(start==end)"All day" else start.clock()+" – "+end.clock()+if(start>end)" · +1 day" else ""
+
+@Composable private fun WeekButtons(days:Int,change:(Int)->Unit){
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(3.dp)){
+        listOf("M","T","W","T","F","S","S").forEachIndexed{i,name->
+            val bit=1 shl i
+            val on=days and bit!=0
+            Box(Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(14.dp))
+                .background(if(on)forest else bg)
+                .semantics{contentDescription=dayText(bit)}
+                .clickable {val next=days xor bit;if(next!=0)change(next)},
+                contentAlignment=Alignment.Center){
+                Text(name,color=if(on)leaf else muted,fontWeight=FontWeight.SemiBold)
+            }
+        }
+    }
+}
+
+@Composable private fun ScheduleDialog(initial:BlockPeriod,existing:Boolean,close:()->Unit,save:(BlockPeriod?)->Unit){
+    val ctx=LocalContext.current
+    var b by remember { mutableStateOf(initial) }
+    var deleting by remember { mutableStateOf(false) }
+    AlertDialog(onDismissRequest=close,
+        title={Text(if(existing)"Edit schedule" else "Add schedule")},
+        text={
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)){
+                OutlinedTextField(b.name,{b=b.copy(name=it.take(36))},Modifier.fillMaxWidth(),singleLine=true,
+                    label={Text("Name · optional")})
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                    listOf(b.start,b.end).forEachIndexed{i,v->
+                        Column(Modifier.weight(1f)){
+                            Text(if(i==0)"From" else "Until",color=muted,fontSize=13.sp)
+                            OutlinedButton(modifier=Modifier.fillMaxWidth(),contentPadding=PaddingValues(5.dp),onClick={
+                                android.app.TimePickerDialog(ctx,{_,h,m->
+                                    b=if(i==0)b.copy(start=h*60+m) else b.copy(end=h*60+m)
+                                },v/60,v%60,true).show()
+                            }) {Text(v.clock(),fontSize=19.sp)}
+                        }
+                    }
+                }
+                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+                    Text(if(b.start>b.end)"Ends next day" else if(b.start==b.end)"All day" else "Same day",
+                        Modifier.weight(1f),fontSize=13.sp,color=muted)
+                    if(b.start!=b.end)TextButton(onClick={b=b.copy(start=0,end=0)}){Text("All day")}
+                }
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
+                    listOf(127,31,96).forEach{mask->
+                        TextButton(onClick={b=b.copy(days=mask)},contentPadding=PaddingValues(horizontal=2.dp)){
+                            Text(dayText(mask),fontSize=12.sp,color=if(b.days==mask)jade else muted,
+                                fontWeight=if(b.days==mask)FontWeight.Bold else FontWeight.Normal)
+                        }
+                    }
+                }
+                WeekButtons(b.days){b=b.copy(days=it)}
+                if(existing) TextButton(onClick={if(deleting)save(null) else deleting=true}){
+                    Text(if(deleting)"Confirm deletion" else "Delete schedule",color=MaterialTheme.colorScheme.error)
+                }
+            }
+        },
+        confirmButton={Button(onClick={save(b.copy(name=b.name.trim()))}){Text("Done")}},
+        dismissButton={TextButton(onClick=close){Text("Cancel")}}
+    )
+}
+
+@Composable private fun ScheduleRows(r:Rule,update:(Rule)->Unit){
+    var editing by remember(r.id){mutableStateOf<Int?>(null)}
+    val list=r.periods
+    fun replace(index:Int,item:BlockPeriod?){
+        val changed=list.toMutableList()
+        if(item==null)changed.removeAt(index)
+        else if(index==list.size)changed.add(item) else changed[index]=item
+        update(r.copy(schedules=changed))
+    }
+    Heading("Scheduled blocking")
+    list.forEachIndexed{i,b->
+        Row(Modifier.fillMaxWidth().clip(shape).background(paper).clickable{editing=i}
+            .padding(horizontal=14.dp,vertical=10.dp),verticalAlignment=Alignment.CenterVertically){
+            Column(Modifier.weight(1f).alpha(if(b.enabled)1f else .56f)){
+                if(b.name.isNotBlank())Text(b.name,color=ink,maxLines=1,overflow=TextOverflow.Ellipsis,fontWeight=FontWeight.SemiBold)
+                Text(b.hours(),color=ink,fontWeight=FontWeight.Medium)
+                Note(dayText(b.days))
+            }
+            Switch(b.enabled,{replace(i,b.copy(enabled=it))})
+        }
+    }
+    OutlinedButton(onClick={editing=list.size},modifier=Modifier.fillMaxWidth()){Text("Add schedule")}
+    editing?.let { index->
+        ScheduleDialog(list.getOrNull(index)?:BlockPeriod(1350,450),index<list.size,{editing=null}){
+            replace(index,it)
+            editing=null
+        }
+    }
+}
+
+// One UI-only time source, removed when Home leaves composition. No alarms.
+@Composable private fun homeClock():java.time.ZonedDateTime{
+    val ctx=LocalContext.current
+    var time by remember { mutableStateOf(java.time.ZonedDateTime.now()) }
+    DisposableEffect(ctx){
+        val receiver=object:android.content.BroadcastReceiver(){
+            override fun onReceive(context:android.content.Context,intent:Intent){
+                time=java.time.ZonedDateTime.now()
+            }
+        }
+        val filter=android.content.IntentFilter(Intent.ACTION_TIME_TICK).apply{
+            addAction(Intent.ACTION_DATE_CHANGED)
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            addAction(Intent.ACTION_SCREEN_ON)
+        }
+        val owner=ctx as ComponentActivity
+        var registered=false
+        fun stopListening(){
+            if(registered)ctx.unregisterReceiver(receiver)
+            registered=false
+        }
+        val observer=androidx.lifecycle.LifecycleEventObserver{_,event->
+            if(event==androidx.lifecycle.Lifecycle.Event.ON_START && !registered){
+                ctx.registerReceiver(receiver,filter)
+                registered=true
+                time=java.time.ZonedDateTime.now()
+            }
+            if(event==androidx.lifecycle.Lifecycle.Event.ON_STOP)stopListening()
+        }
+        owner.lifecycle.addObserver(observer)
+        onDispose {owner.lifecycle.removeObserver(observer);stopListening()}
+    }
+    return time
+}
+
+@Composable private fun Editor(r:Rule,existing:Boolean,update:(Rule)->Unit,pick:()->Unit,save:(Rule?)->Unit) {
+    val ctx=LocalContext.current
+    var opens by rememberSaveable(r.id){mutableStateOf(r.opens.takeIf { it>0 }?.toString().orEmpty())}
+    var confirm by remember { mutableStateOf(false) }
+    val o=opens.toIntOrNull()?:0
+    val valid=r.strict || o<=9999
+    val title=remember(r.apps){r.apps.take(3).joinToString(" · "){ctx.label(it)}}
+    Column {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth().clickable {pick()},verticalAlignment=Alignment.CenterVertically) {
+                AppIcon(r.apps.first())
+                Text(title,Modifier.weight(1f).padding(horizontal=10.dp),maxLines=2,overflow=TextOverflow.Ellipsis)
+                TextButton(onClick=pick){Text("Change")}
+            }
+            OutlinedTextField(r.name,{update(r.copy(name=it.take(36)))},label={Text("Name · optional")},
+                modifier=Modifier.fillMaxWidth(),singleLine=true)
+            ScheduleRows(r,update)
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                Text("Usual restrictions",Modifier.weight(1f),fontWeight=FontWeight.Bold,color=ink)
+                Switch(!r.strict,{update(r.copy(strict=!it,schedules=r.periods))})
+            }
+            if(r.strict && r.periods.none{it.enabled})Note("No active schedules")
+            if(!r.strict) {
+                Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                    DurationField("Waiting time",DurationKind.WAIT,r.waitSeconds,Modifier.weight(1f)){update(r.copy(waitSeconds=it!!))}
+                    DurationField("Access duration",DurationKind.ACCESS,r.allowSeconds,Modifier.weight(1f)){update(r.copy(allowSeconds=it))}
+                }
+                Heading(if(r.apps.size>1)"Shared daily limits" else "Daily limits")
+                Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                    NumberBox("Openings",opens,9999){opens=it}
+                    DurationField("Daily time limit",DurationKind.DAILY,r.minutes.takeIf{it>0}?.times(60),Modifier.weight(1f)){
+                        update(r.copy(minutes=(it?:0)/60))
+                    }
+                }
+                Note("Daily limits reset at midnight.")
+                if(!valid)Note("Up to 9999 openings.")
+                Heading("Usual hours")
+                WeekButtons(r.days){update(r.copy(days=it))}
+                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                listOf(r.start,r.end).forEachIndexed { i,v ->
+                    OutlinedButton(modifier=Modifier.weight(1f),onClick={
+                        android.app.TimePickerDialog(ctx,{_,h,min->
+                            update(if(i==0)r.copy(start=h*60+min) else r.copy(end=h*60+min))
+                        },v/60,v%60,true).show()
+                    }) {Text((if(i==0)"From " else "Until ")+v.clock())}
+                }
+            }
+            Note(when {r.start==r.end->"All day · equal times";r.start>r.end->"Ends the following day";else->"Active during these hours"})
+            }
+            if(existing) TextButton(onClick={confirm=true}){Text("Delete rule",color=MaterialTheme.colorScheme.error)}
+        }
+        Button(onClick={
+            save(if(r.strict)r else r.copy(opens=o))
+        },modifier=Modifier.fillMaxWidth().padding(vertical=10.dp),enabled=valid){Text("Save rule")}
+    }
+    if(confirm)AlertDialog(onDismissRequest={confirm=false},title={Text("Delete this rule?")},
+        confirmButton={TextButton(onClick={save(null)}){Text("Delete")}},
+        dismissButton={TextButton(onClick={confirm=false}){Text("Cancel")}})
+}
+@Composable private fun Stats(d:Dashboard) {
+    val ctx=LocalContext.current
+    var weekly by rememberSaveable {mutableStateOf(false)}
+    var offset by rememberSaveable {mutableIntStateOf(0)}
+    val today=LocalDate.now()
+    val from=if(weekly)today.minusDays(today.dayOfWeek.value-1L+7L*offset) else today.minusDays(offset.toLong())
+    val end=if(weekly)from.plusDays(6) else from
+    val fmt=DateTimeFormatter.ofPattern("d MMM",Locale.ENGLISH)
+    val rows=d.history.rows.filter { it.day in from..end }
+    val apps=rows.filterNot { it.key.startsWith("group/") }
+    val totals=rows.groupBy { it.key }.mapValues { (_,v)->v.reduce { x,y -> x+y } }
+    Feed {
+        Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+            listOf(false,true).forEach { w ->
+                FilterChip(weekly==w,{weekly=w;offset=0},label={Text(if(w)"Week" else "Day")})
+            }
+        }
+        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
+            TextButton(onClick={offset++}){Text("‹",fontSize=26.sp)}
+            Heading(if(weekly)from.format(fmt)+" – "+end.format(fmt) else if(offset==0)"Today" else from.format(fmt))
+            TextButton(onClick={offset--},enabled=offset>0){Text("›",fontSize=26.sp)}
+        }
+        Panel {
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
+                Metric("Time ~",if(apps.isEmpty())"—" else duration((apps.sumOf { it.statisticsMillis }/1000).toInt()))
+                Metric("Unlocks",apps.sumOf { it.opens }.toString())
+                Metric("Left",apps.sumOf { it.left }.toString())
+            }
+            if(weekly) {
+                val values=(0L..6L).map { day -> apps.filter { it.day==from.plusDays(day) }.sumOf {it.statisticsMillis} }
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly) {
+                    values.forEachIndexed { i,v ->
+                        Column(horizontalAlignment=Alignment.CenterHorizontally){
+                            Box(Modifier.height(84.dp).width(18.dp),contentAlignment=Alignment.BottomCenter){
+                                Box(Modifier.fillMaxWidth().height((3+80f*v/values.max().coerceAtLeast(1)).dp)
+                                    .clip(CircleShape).background(if(v>0)jade else bg))
+                            }
+                            Note("MTWTFSS"[i].toString())
+                        }
+                    }
+                }
+            }
+        }
+        if(apps.isEmpty()) Note("No recorded activity in this period.")
+        else Heading("Apps")
+        for(s in totals.values.filterNot { it.key.startsWith("group/") }.sortedByDescending { it.statisticsMillis }) {
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                AppIcon(s.key)
+                Column(Modifier.padding(start=10.dp)){
+                    Heading(remember(s.key){ctx.label(s.key)})
+                    Note(s.summary())
+                }
+            }
+        }
+        val groups=d.config.rules.filter { it.apps.size>1 }
+        if(groups.isNotEmpty())Heading("Groups")
+        for(r in groups) {
+            Heading(r.title(ctx))
+            Note(totals["group/"+r.id]?.summary()?:"No recorded activity")
+        }
+        Note("Time is estimated while monitoring. Group totals cover scheduled periods and can overlap. Unlocks count Continue, Left counts Go home.")
+    }
+}
+private fun Daily.summary()="~ "+duration((statisticsMillis/1000).toInt())+" · $opens unlocks · $left left"
+
+@Composable private fun Setup(access:Access) {
+    val activity=LocalContext.current as Activity
+    Panel {
+        Heading("Quick setup")
+        Note("Usage detects app changes. Display access shows the pause.")
+        Note("Switching from Zen2027? Stop both engines there before enabling protection here. Android permissions must be granted again.")
+        Permission("Usage data access",access.usage){activity.settings(Settings.ACTION_USAGE_ACCESS_SETTINGS)}
+        if(!access.usage) {
+            Note("Restricted? Only if you trust this APK, open Settings → Apps → Cap2027 → ⋮ → Allow restricted settings.")
+            TextButton(onClick={activity.settings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)}) {Text("App info")}
+        }
+        Permission("Display over other apps",access.overlay){activity.settings(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)}
+        Permission("Notifications · optional",access.notifications){activity.notifications()}
+    }
+}
+@Composable private fun Diagnostics(d:Dashboard,visibleScreen:Boolean,change:(Config)->Unit,export:()->Unit) {
+    val activity=LocalContext.current as Activity
+    val cfg=d.config
+    val access=d.access
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom=24.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
+        Setup(access)
+        Panel {
+            Heading("Diagnostics")
+            var detailed by remember { mutableStateOf(Metrics.enabled) }
+            val service by Web.service.collectAsState()
+            var report by remember { mutableStateOf(Metrics.report()) }
+            val projection by Metrics.projection.collectAsState()
+            LaunchedEffect(detailed,service,visibleScreen,projection){
+                if(!visibleScreen)return@LaunchedEffect
+                do {
+                    report=Metrics.report()
+                    if(detailed && !Metrics.enabled)detailed=false
+                    if(!detailed)break
+                    delay(2000)
+                } while(isActive)
+            }
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Text("Session metrics",Modifier.weight(1f))
+                Switch(detailed,{Metrics.enable(it);detailed=it})
+            }
+            Note(report)
+            if(detailed)Note("15 min · includes local replies. Export before switching off.")
+            OutlinedButton(onClick=export){Text("Export report")}
+        }
+        Panel {
+            Heading("Services")
+            Note("Usage events · screen on only")
+            Note("Foreground service  ·  "+if(d.running)"Running" else "Stopped")
+            Note("Engine  ·  "+d.status)
+            if(cfg.enabled) OutlinedButton(onClick={change(cfg.copy(enabled=false))}) {Text("Stop app protection")}
+        }
+        Panel {
+            Heading("All sessions")
+            val t=d.totals
+            listOf("Attempts" to t.attempts,"Interventions" to t.interventions,"Allowed" to t.accepted,"Abandoned" to t.abandoned).forEach { (k,v) ->
+                Row { Text(k,Modifier.weight(1f)); Text(v.toString(),fontWeight=FontWeight.Bold) }
+            }
+            HorizontalDivider()
+            Heading("Signal to first frame")
+            Source.values().filter {it!=Source.SYSTEM}.forEach { src ->
+                val data=d.events.filter {it.via==src.name && it.latency>=0}.map {it.latency}.sorted()
+                if(data.isNotEmpty()) Note("${src.name.lowercase().replaceFirstChar { it.uppercase() }} · n=${data.size} · median ${(data[(data.size-1)/2]+data[data.size/2])/2} ms · p95 ${data[(data.size*95-1)/100]} ms")
+            }
+            Note("Estimates from recent events, not end-to-end display measurements. Timer events are separate.")
+        }
+        Panel { BackupActions(d) }
+        Panel {
+            Heading("Local log")
+            Note("Latest 120 events. No app names, screen text or browsing data. Choose a local folder when saving.")
+
+            val format=remember {SimpleDateFormat("HH:mm:ss", Locale.UK)}
+            d.events.take(15).forEach { Note(format.format(Date(it.time))+"  "+it.kind+" · "+it.via.lowercase()+
+                if(it.latency>=0)" · ${it.latency} ms" else "") }
+        }
+    }
+}
+@Composable private fun Permission(name:String,granted:Boolean,action:()->Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick=action).padding(vertical=9.dp),verticalAlignment=Alignment.CenterVertically) {
+        Text(name,modifier=Modifier.weight(1f))
+        Text(if(granted)"Granted" else "Review",color=jade,fontWeight=FontWeight.SemiBold)
+    }
+}
+
+@Composable private fun WebPanel(details:()->Unit,toggle:(Boolean)->Unit) {
+    val prefs by Web.state.collectAsState()
+    val status by Web.service.collectAsState()
+    var ask by rememberSaveable { mutableStateOf(false) }
+    val policy=prefs.policy
+    val enabled=policy.enabled
+    val stopped=Web.live==null && status!="Starting…"
+    Column(Modifier.fillMaxWidth().padding(top=8.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)){
+                Text("Web protection",fontWeight=FontWeight.Bold,fontSize=20.sp,color=ink)
+                Text(status,color=muted,fontSize=13.sp,lineHeight=17.sp)
+            }
+            Switch(prefs.requested && !stopped,{if(it)ask=true else toggle(false)},
+                enabled=enabled.isNotEmpty() || prefs.requested)
+        }
+        Column(Modifier.fillMaxWidth().clip(shape).background(paper).padding(horizontal=14.dp,vertical=4.dp)){
+            Category.values().forEach { cat ->
+                val checked=cat in enabled
+                fun select(on:Boolean) {
+                    if(!Web.edit {it.copy(policy=it.policy.copy(enabled=if(on)it.policy.enabled+cat else it.policy.enabled-cat))})return
+                    if(Web.state.value.policy.enabled.isEmpty() && Web.state.value.requested)toggle(false)
+                }
+                Row(Modifier.fillMaxWidth().heightIn(min=48.dp)
+                    .clickable { if(cat==Category.CUSTOM)details() else select(!checked) },
+                    verticalAlignment=Alignment.CenterVertically) {
+                    Text(if(cat==Category.CUSTOM)"Custom websites  ·  ${policy.custom.size}" else cat.label,
+                        Modifier.weight(1f),fontSize=15.sp,color=ink,fontWeight=FontWeight.Medium)
+                    Switch(checked,{ if(it && cat==Category.CUSTOM && policy.custom.isEmpty())details() else select(it) })
+                }
+            }
+            HorizontalDivider()
+            TextButton(onClick=details,modifier=Modifier.fillMaxWidth()){
+                Text("Domains, exceptions & updates  ›")
+            }
+        }
+        if(enabled.isEmpty())Note("Select a category, then switch on Web protection.")
+    }
+    if(ask)AlertDialog(onDismissRequest={ask=false},title={Text("Enable local DNS filtering?")},
+        text={Text("Uses Android’s VPN slot. Allowed lookups use your network DNS. No browsing history is saved. Encrypted browser DNS may bypass filtering. Do not enable “Block connections without VPN” for this DNS-only tunnel.")},
+        confirmButton={TextButton(onClick={ask=false;toggle(true)}){Text("Enable")}},
+        dismissButton={TextButton(onClick={ask=false}){Text("Cancel")}})
+}
+
+@Composable private fun WebDetails() {
+    val ctx=LocalContext.current
+    val prefs by Web.state.collectAsState()
+    val status by Web.service.collectAsState()
+    val update by Web.update.collectAsState()
+    val date=remember {SimpleDateFormat("dd MMM yyyy · HH:mm",Locale.ENGLISH)}
+    var allow by rememberSaveable {mutableStateOf(false)}
+    var text by rememberSaveable {mutableStateOf("")}
+    var invalid by rememberSaveable {mutableStateOf(false)}
+    val p=prefs.policy
+    val sites=if(allow)p.exceptions else p.custom
+    fun modify(host:String,add:Boolean){
+        if(!Web.edit { current ->
+            val p=current.policy
+            val entries=if(allow)p.exceptions else p.custom
+            val next=if(add)entries+host else entries-host
+            val cats=when {
+            !allow && add -> p.enabled+Category.CUSTOM
+            !allow && next.isEmpty() -> p.enabled-Category.CUSTOM
+            else -> p.enabled
+        }
+            current.copy(policy=if(allow)p.copy(exceptions=next) else p.copy(custom=next,enabled=cats))
+        })return
+        if(Web.state.value.policy.enabled.isEmpty() && Web.state.value.requested){
+            if(!Web.edit {it.copy(requested=false)})return
+            ctx.startService(Intent(ctx,WebVpn::class.java).setAction("web.stop"))
+        }
+    }
+    Feed {
+        Panel {
+            Heading(status)
+            if(prefs.interruption>0)Note("Last interruption · "+date.format(Date(prefs.interruption)))
+            Note("Share a link to Cap2027 to check its domain. DNS blocks stay silent.")
+            Note("Covers system DNS. Browser secure DNS, proxies and cached connections can bypass it.")
+        }
+        Panel {
+            Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                FilterChip(!allow,{allow=false;invalid=false},label={Text("Blocked")})
+                FilterChip(allow,{allow=true;invalid=false},label={Text("Exceptions")})
+            }
+            OutlinedTextField(text,{text=it.take(260);invalid=false},modifier=Modifier.fillMaxWidth(),
+                label={Text("Domain")},placeholder={Text("example.org")},singleLine=true,isError=invalid)
+            if(invalid)Note("Enter a domain only, without a scheme, port or path.")
+            Row(verticalAlignment=Alignment.CenterVertically){
+                Text(if(allow)"Overrides blocks for this domain and subdomains." else "Includes subdomains.",
+                    Modifier.weight(1f),fontSize=13.sp,color=muted,lineHeight=17.sp)
+                Button(enabled=text.isNotBlank(),onClick={
+                    val host=Domains.normalize(text)
+                    if(host==null)invalid=true else {modify(host,true);text="";invalid=false}
+                }){Text("Add")}
+            }
+            sites.sorted().forEach { host ->
+                Row(verticalAlignment=Alignment.CenterVertically){
+                    Text(host,Modifier.weight(1f))
+                    TextButton(onClick={modify(host,false)}){Text("Remove")}
+                }
+            }
+        }
+        Panel {
+            Heading("Filter lists")
+            Note(if(prefs.updated>0)"Updated "+date.format(Date(prefs.updated)) else "Bundled · Block List Project")
+            Row(verticalAlignment=Alignment.CenterVertically){
+                Text("Weekly · charging & unmetered",Modifier.weight(1f),fontSize=14.sp)
+                Switch(prefs.automatic,{Web.schedule(ctx,it)})
+            }
+            OutlinedButton(onClick={Feeds.start(ctx.applicationContext)},enabled=update!="Updating…"){
+                Text("Update lists")
+            }
+            if(update.isNotBlank())Note(update)
+            Note("Six lists from GitHub · about 86 MB. Social domains ship with the app.")
+        }
+    }
+}
+
+// Only Android's explicit share action can enter this screen.
+// DNS events never start activities or trigger a visual overlay.
+class LinkCheckActivity: ComponentActivity() {
+    override fun onCreate(savedInstanceState:Bundle?) {
+        super.onCreate(savedInstanceState)
+        if(android.os.Build.VERSION.SDK_INT>=33)setRecentsScreenshotEnabled(false)
+        Web.init(this)
+        val host=runCatching {
+            require(intent.action==Intent.ACTION_SEND && intent.type=="text/plain")
+            val text=requireNotNull(intent.getStringExtra(Intent.EXTRA_TEXT)).trim()
+            require(text.length<=8192)
+            val url=java.net.URI(text)
+            require(url.scheme?.lowercase() in listOf("https","http") && url.rawUserInfo==null)
+            Domains.normalize(requireNotNull(url.host))
+        }.getOrNull()
+        intent.removeExtra(Intent.EXTRA_TEXT)
+        enableEdgeToEdge()
+        setContent {
+            MaterialTheme(colorScheme=if(isSystemInDarkTheme())dark else light){
+                val settings by Web.state.collectAsState()
+                val status by Web.service.collectAsState()
+                val tables=Web.live
+                val rule=remember(host,settings,status,tables){
+                    if(settings.requested && tables!=null && host!=null)settings.policy.reason(host,tables) else null
+                }
+                val title=when {
+                    host==null -> "Share one web link"
+                    !settings.requested || tables==null -> "Filter unavailable"
+                    rule!=null -> "Website blocked"
+                    else -> "No matching rule"
+                }
+                Column(Modifier.fillMaxSize().background(bg).safeDrawingPadding().padding(28.dp),
+                    horizontalAlignment=Alignment.CenterHorizontally){
+                    Spacer(Modifier.weight(1f))
+                    Text("ZEN2027",fontWeight=FontWeight.Bold,letterSpacing=3.sp,color=jade)
+                    Spacer(Modifier.height(32.dp))
+                    val accent=jade
+                    if(rule!=null)Canvas(Modifier.size(92.dp)){
+                        val r=size.minDimension/2
+                        drawCircle(accent.copy(alpha=.10f))
+                        drawCircle(accent,r*.52f,style=Stroke(3.dp.toPx()))
+                        val d=Offset(r*.36f,r*.36f)
+                        drawLine(accent,center-d,center+d,3.dp.toPx())
+                    }
+                    Spacer(Modifier.height(22.dp))
+                    Text(title,color=ink,fontWeight=FontWeight.Bold,fontSize=28.sp)
+                    Spacer(Modifier.height(10.dp))
+                    if(host!=null)Text(host,color=muted,fontSize=17.sp,maxLines=4,
+                        textAlign=androidx.compose.ui.text.style.TextAlign.Center)
+                    if(rule!=null) Text(rule.label,Modifier.padding(top=16.dp).clip(CircleShape)
+                        .background(jade.copy(alpha=.10f)).padding(horizontal=16.dp,vertical=8.dp),
+                        color=jade,fontWeight=FontWeight.SemiBold)
+                    Spacer(Modifier.weight(1f))
+                    Button(onClick={finish()},modifier=Modifier.fillMaxWidth().height(54.dp)){Text("Go back")}
+                }
+            }
+        }
+    }
+}
+
+// Strict Mode uses the existing root navigation and is inert until confirmed.
+private fun durationText(ms:Long):String {
+    val n=(ms.coerceAtLeast(0)+999)/1000
+    return "%02d:%02d:%02d".format(Locale.ROOT,n/3600,n/60%60,n%60)
+}
+
+@Composable private fun StrictRow(label:String,value:Boolean,change:(Boolean)->Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min=48.dp).clickable {change(!value)},verticalAlignment=Alignment.CenterVertically){
+        Text(label,Modifier.weight(1f),fontSize=15.sp,color=ink)
+        Switch(value,change)
+    }
+}
+@Composable private fun PinInput(value:String,label:String,change:(String)->Unit) {
+    OutlinedTextField(value,{if(it.length<=12 && it.all { c->c in '0'..'9' })change(it)},
+        Modifier.fillMaxWidth(),label={Text(label)},singleLine=true,
+        visualTransformation=androidx.compose.ui.text.input.PasswordVisualTransformation(),
+        keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.NumberPassword))
+}
+@Composable private fun AdvancedProtection(visible: Boolean, locked: Boolean) {
+    val context = LocalContext.current
+    val revision by FocusAdmin.revision.collectAsState()
+    var state by remember { mutableStateOf(FocusAdmin.status(context)) }
+    var removing by remember { mutableStateOf(false) }
+    val pinRevision by AdminPin.revision.collectAsState()
+    val hasPin=remember(pinRevision){AdminPin.enabled}
+    var action by remember(locked,visible,state) { mutableStateOf<AdminAction?>(null) }
+    var remaining by remember(pinRevision){mutableStateOf(AdminPin.remaining())}
+    LaunchedEffect(pinRevision,visible){
+        while(visible){
+            remaining=AdminPin.remaining()
+            if((remaining?:0L)<=0L)break
+            delay(1000)
+        }
+    }
+    var problem by remember { mutableStateOf("") }
+
+    // onDisabled may run just before the framework commits the removal.
+    // Only recheck briefly during a transition, never on a background timer.
+    LaunchedEffect(visible, revision, removing) {
+        if (!visible) return@LaunchedEffect
+        state = FocusAdmin.status(context)
+        if (removing || (revision > 0 && state == FocusAdmin.Status.ACTIVE)) {
+            for (ms in listOf(200L, 500L, 1200L)) {
+                if (state != FocusAdmin.Status.ACTIVE) break
+                delay(ms)
+                state = FocusAdmin.status(context)
+                if (!removing) break
+            }
+        }
+        if (removing) {
+            problem = if (state == FocusAdmin.Status.OFF) "" else "Check Device admin apps in Settings."
+            removing = false
+        }
+    }
+    val active = state == FocusAdmin.Status.ACTIVE
+    Panel {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Advanced protection", Modifier.weight(1f), color=ink,
+                fontSize=18.sp, fontWeight=FontWeight.SemiBold)
+            Text(when(state) {
+                FocusAdmin.Status.ACTIVE -> "On"
+                FocusAdmin.Status.OFF -> "Off"
+                FocusAdmin.Status.UNKNOWN -> "Unknown"
+                FocusAdmin.Status.UNSUPPORTED -> "Unavailable"
+            }, color=if (active) jade else muted, fontWeight=FontWeight.Bold)
+        }
+        if(active || hasPin) {
+            Row(Modifier.fillMaxWidth().heightIn(min=44.dp)
+                .clickable(enabled=visible && !removing && (!locked || !hasPin)){
+                    action=if(hasPin)AdminAction.CLEAR else AdminAction.SET
+                },verticalAlignment=Alignment.CenterVertically){
+                Text("PIN protection",Modifier.weight(1f),color=ink)
+                Text(if(hasPin)"On" else "Off",color=if(hasPin)jade else muted,fontWeight=FontWeight.SemiBold)
+            }
+            if(hasPin && !locked) {
+                TextButton(onClick={action=AdminAction.CHANGE},enabled=!removing){Text("Change PIN")}
+            }
+            if(hasPin && remaining!=null){
+                val left=remaining?:0L
+                if(left>0)Note("PIN recovery · "+durationText(left))
+                else if(!locked)TextButton(onClick={action=AdminAction.RESET}){Text("Confirm PIN reset")}
+                else Note("Unlock Strict Mode to finish recovery.")
+                TextButton(onClick={action=AdminAction.CANCEL}){Text("Cancel PIN recovery")}
+            } else if(hasPin && locked){
+                TextButton(onClick={action=AdminAction.RECOVER}){Text("Forgot admin PIN?")}
+            }
+        }
+        when (state) {
+            FocusAdmin.Status.ACTIVE -> {
+                Note("Always removable in Settings → Device admin apps.")
+                if (locked) Note("Unlock Strict Mode to remove access here.")
+                else OutlinedButton(onClick={action=AdminAction.REMOVE}, enabled=visible && !removing) {
+                    Text(if (removing) "Checking…" else "Remove admin access")
+                }
+            }
+            FocusAdmin.Status.OFF -> {
+                Note("Optional device admin adds an uninstall step. Android may hide Stop. No device policies requested.")
+                OutlinedButton(onClick={
+                    problem = if (FocusAdmin.request(context)) "" else "Could not open Android approval. Check Device admin apps in Settings."
+                    state = FocusAdmin.status(context)
+                }, enabled=visible) { Text("Review in Android") }
+            }
+            FocusAdmin.Status.UNSUPPORTED -> Note("Device administration is unavailable on this device.")
+            FocusAdmin.Status.UNKNOWN -> Note("Check Cap2027 in Settings → Device admin apps.")
+        }
+        if (problem.isNotEmpty()) Note(problem)
+    }
+    if(visible)action?.let { mode->
+        key(mode){
+            AdminDialog(mode,hasPin,locked,remaining==null,{action=it}){
+                if(mode==AdminAction.REMOVE)removing=true
+                action=null
+                state=FocusAdmin.status(context)
+            }
+        }
+    }
+}
+
+@Composable private fun AdminDialog(mode:AdminAction,hasPin:Boolean,locked:Boolean,canRecover:Boolean,
+                                   select:(AdminAction?)->Unit,done:()->Unit){
+    val ctx=LocalContext.current
+    val jobs=rememberCoroutineScope()
+    var old by remember { mutableStateOf("") }
+    var next by remember { mutableStateOf("") }
+    var repeat by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    val verify=mode==AdminAction.REUSE || hasPin && mode in listOf(AdminAction.CHANGE,AdminAction.CLEAR,AdminAction.REMOVE)
+    val create=mode==AdminAction.SET || mode==AdminAction.CHANGE
+    var wait by remember { mutableLongStateOf(if(verify)AdminPin.waitMs(mode==AdminAction.REUSE) else 0L) }
+    LaunchedEffect(busy){
+        if(verify)do {
+            wait=AdminPin.waitMs(mode==AdminAction.REUSE)
+            if(wait>0)delay(minOf(wait,1000L))
+        }while(wait>0)
+    }
+    val title=when(mode){
+        AdminAction.SET -> "Set PIN"
+        AdminAction.REUSE -> "Use Strict Mode PIN"
+        AdminAction.CHANGE -> "Change PIN"
+        AdminAction.CLEAR -> "Remove PIN?"
+        AdminAction.REMOVE -> "Remove admin access?"
+        AdminAction.RECOVER -> "PIN recovery"
+        AdminAction.CANCEL -> "Cancel PIN recovery?"
+        AdminAction.RESET -> "Reset PIN?"
+    }
+    AlertDialog(onDismissRequest={if(!busy)select(null)},title={Text(title)},
+        properties=androidx.compose.ui.window.DialogProperties(
+            securePolicy=androidx.compose.ui.window.SecureFlagPolicy.SecureOn),
+        text={
+            Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
+                when(mode){
+                    AdminAction.SET -> if(locked && Strict.pin)TextButton(onClick={select(AdminAction.REUSE)},enabled=!busy){
+                        Text("Use Strict Mode PIN")
+                    }
+                    AdminAction.REUSE -> Text("Verify once. The two PINs can then be changed separately.")
+                    AdminAction.RECOVER -> Text("Wait at least 24 hours, respecting any longer Strict Mode delay and minimum end. Then confirm to clear only this PIN.")
+                    AdminAction.RESET,AdminAction.CLEAR -> Text("Admin access stays unchanged.")
+                    AdminAction.REMOVE -> Text("Your rules stay unchanged. Android will allow uninstall.")
+                    else -> Unit
+                }
+                if(verify)PinInput(old,if(mode==AdminAction.REUSE)"Strict Mode PIN" else "Current PIN"){old=it;error=""}
+                if(create){
+                    PinInput(next,"New PIN · 6–12 digits"){next=it;error=""}
+                    PinInput(repeat,"Repeat PIN"){repeat=it;error=""}
+                }
+                if(wait>0)Note("Try again in "+((wait+999)/1000)+"s")
+                else if(error.isNotEmpty())Note(error)
+                if(verify && hasPin && canRecover)TextButton(onClick={select(AdminAction.RECOVER)},enabled=!busy){
+                    Text("Forgot PIN?")
+                }
+            }
+        },
+        confirmButton={TextButton(enabled=!busy && wait==0L && (!verify || old.length>=6) &&
+            (!create || AdminGuard.valid(next,repeat)),onClick={
+            if(!busy){
+                busy=true
+                jobs.launch {
+                    try {
+                        val problem=AdminPin.submit(ctx,mode,old,next,repeat,{
+                            val a=ctx as? ComponentActivity
+                            a!=null && !a.isFinishing && !a.isDestroyed &&
+                                a.lifecycle.currentState==androidx.lifecycle.Lifecycle.State.RESUMED
+                        })
+                        if(problem==null)done() else {
+                            old=""
+                            error=problem
+                            if(verify)wait=AdminPin.waitMs(mode==AdminAction.REUSE)
+                        }
+                    } finally {busy=false}
+                }
+            }
+        }){Text(when{
+            busy->"Checking…"
+            mode==AdminAction.REMOVE || mode==AdminAction.CLEAR -> "Remove"
+            mode==AdminAction.RECOVER -> "Start recovery"
+            create -> "Save PIN"
+            else -> "Confirm"
+        })}},
+        dismissButton={TextButton(enabled=!busy,onClick={select(null)}){Text("Cancel")}}
+    )
+}
+
+@Composable private fun StrictPage(d:Dashboard,visibleScreen:Boolean) {
+    val c by Strict.current.collectAsState()
+    val ctx=LocalContext.current
+    val jobs=rememberCoroutineScope()
+    val logs by Strict.log.collectAsState()
+    val live by Web.service.collectAsState()
+    val active=c
+    var busy by remember { mutableStateOf(false) }
+    var error by remember(c) {mutableStateOf("")}
+    var code by remember(c) {mutableStateOf("")}
+    var dialog by remember(c) {mutableStateOf("")}
+    val labels=mapOf(Guard.ENGINE to "Engine switch",Guard.MEMBERS to "Rules & membership",
+        Guard.WAIT to "Opening delay",Guard.SESSION to "Allowed duration",Guard.QUOTAS to "Daily limits",
+        Guard.HOURS to "Days, hours & full block",Guard.VPN to "VPN switch",Guard.DOMAINS to "Custom websites",
+        Guard.EXCEPTIONS to "Exceptions")
+    var fields by remember {mutableStateOf(Guard.values().toSet())}
+    var categories by remember {mutableStateOf(Category.values().toSet())}
+    var ids by remember {mutableStateOf(emptySet<String>())}
+    var all by remember {mutableStateOf(true)}
+    var delaySeconds by rememberSaveable {mutableIntStateOf(900)}
+    var date by remember {mutableStateOf(0L)}
+    var again by remember {mutableStateOf("")}
+    val profile=active?.scope?:ScopeLock(fields,categories,all,ids)
+    val valid=(profile.apps || profile.web) && (!profile.rules || all || ids.isNotEmpty()) &&
+        delaySeconds in 10..604800 && code==again && (code.isEmpty() || code.length>=6)
+    val fmt=remember {SimpleDateFormat("dd MMM yyyy · HH:mm",Locale.ENGLISH)}
+    val appFields=Guard.values().take(6).toSet()
+    val dnsFields=Guard.values().drop(6).toSet()
+    fun groupName(rule:Rule)=rule.name.ifBlank {rule.apps.take(3).joinToString(", "){ctx.label(it)}}
+    Feed {
+        Panel {
+            Heading(if(active==null)"Protect your settings" else "Strict Mode is on")
+            Note("Stronger limits apply now. Unlock before relaxing protected settings.")
+            if(active!=null){
+                if(profile.apps)Note("Apps · "+if(d.running)"Running" else "Not running")
+                if(profile.web)Note("Web · "+live)
+            }
+        }
+        AdvancedProtection(visibleScreen, active != null)
+        if(active!=null) {
+            var now by remember(active){mutableStateOf(Strict.time())}
+            LaunchedEffect(active,visibleScreen) {
+                now=Strict.time()
+                while(visibleScreen && isActive && active.request!=null && !active.ready(now)){delay(1000);now=Strict.time()}
+            }
+            Panel {
+                Heading(if(active.request==null)"Unlock delay" else if(active.recovery)"PIN recovery" else "Unlock requested")
+                Text(durationText(if(active.request==null)active.delay else active.remaining(now)),
+                    color=jade,fontWeight=FontWeight.Bold,fontSize=32.sp)
+                if(active.minimum>0)Note("Minimum end · "+fmt.format(Date(active.origin.wall+active.minimum)))
+                if(active.request==null){
+                    Button(onClick={Strict.request(false)},modifier=Modifier.fillMaxWidth()){Text("Request unlock")}
+                    if(Strict.pin)TextButton(onClick={dialog="Recovery"}){Text("Forgot PIN?")}
+                } else {
+                    if(active.ready(now)){
+                        if(Strict.pin && !active.recovery) PinInput(code,"PIN"){code=it;error=""}
+                        if(error.isNotBlank())Note(error)
+                        Button(onClick={dialog="Turn off Strict Mode?"},enabled=!busy,modifier=Modifier.fillMaxWidth()){
+                            Text("Confirm unlock")
+                        }
+                        if(Strict.pin && !active.recovery)Note("Lost your PIN? Cancel and choose Forgot PIN.")
+                    } else Note("Your settings stay protected until you confirm.")
+                    TextButton(onClick={Strict.cancel()},enabled=!busy){Text("Cancel request")}
+                }
+            }
+            Panel {
+                Heading("Protected settings")
+                if(profile.apps){
+                    Text("App protection",fontWeight=FontWeight.SemiBold)
+                    if(profile.rules)Note(if(profile.allRules)"All rules, including new ones" else
+                        d.config.rules.filter {it.id in profile.ids}.joinToString(" · "){groupName(it)})
+                    Note((profile.fields.intersect(appFields)+Guard.ENGINE+
+                        (if(profile.rules)setOf(Guard.MEMBERS) else emptySet())).joinToString(" · "){labels.getValue(it)})
+                }
+                if(profile.web){
+                    Text("Web protection",fontWeight=FontWeight.SemiBold)
+                    Note((listOfNotNull("VPN switch",if(profile.protectNames)"Custom websites" else null,
+                        if(profile.protectExceptions)"Exceptions" else null)+profile.categories.filter {it!=Category.CUSTOM}.map {it.label}).joinToString(" · "))
+                }
+                Note("Android permissions and emergency controls remain available.")
+            }
+        } else {
+            Panel {
+                DurationField("Unlock delay",DurationKind.UNLOCK,delaySeconds,Modifier.fillMaxWidth()){
+                    delaySeconds=requireNotNull(it)
+                }
+                OutlinedButton(onClick={
+                    val cal=Calendar.getInstance().apply {add(Calendar.HOUR_OF_DAY,1)}
+                    android.app.DatePickerDialog(ctx,{_,year,month,day->
+                        android.app.TimePickerDialog(ctx,{_,h,m->
+                            cal.set(year,month,day,h,m,0)
+                            cal.set(Calendar.MILLISECOND,0)
+                            date=cal.timeInMillis
+                        },cal.get(Calendar.HOUR_OF_DAY),cal.get(Calendar.MINUTE),true).show()
+                    },cal.get(Calendar.YEAR),cal.get(Calendar.MONTH),cal.get(Calendar.DAY_OF_MONTH)).show()
+                }){Text(if(date==0L)"Set earliest unlock" else fmt.format(Date(date)))}
+                if(date>0L)TextButton(onClick={date=0L}){Text("Clear date")}
+            }
+            Panel {
+                StrictRow("App protection",profile.apps){ fields=if(it)fields+appFields else fields-appFields }
+                if(profile.apps){
+                    Note("The engine switch is protected. Selected rule limits also protect membership and deletion.")
+                    appFields.filter {it!=Guard.ENGINE}.forEach {key->
+                        StrictRow(labels.getValue(key),key in fields){fields=if(it)fields+key+Guard.ENGINE else fields-key}
+                    }
+                    if(profile.rules && d.config.rules.isNotEmpty()){
+                        HorizontalDivider()
+                        StrictRow("All rules, including new ones",all){all=it}
+                        if(!all)d.config.rules.forEach { rule->
+                            StrictRow(groupName(rule),rule.id in ids){ids=if(it)ids+rule.id else ids-rule.id}
+                        }
+                    }
+                }
+            }
+            Panel {
+                StrictRow("Web protection",profile.web){
+                    fields=if(it)fields+dnsFields else fields-dnsFields
+                    categories=if(it)Category.values().toSet() else emptySet()
+                }
+                if(profile.web){
+                    Note("The VPN switch is protected. Locking a category also protects exceptions.")
+                    Category.values().forEach { cat->
+                        StrictRow(cat.label,cat in categories){
+                            categories=if(it)categories+cat else categories-cat
+                            if(cat==Category.CUSTOM)fields=if(it)fields+Guard.DOMAINS else fields-Guard.DOMAINS
+                        }
+                    }
+                    if(categories.isEmpty())StrictRow("Exceptions",Guard.EXCEPTIONS in fields){
+                        fields=if(it)fields+Guard.EXCEPTIONS else fields-Guard.EXCEPTIONS
+                    }
+                }
+            }
+            Panel {
+                Heading("Optional PIN")
+                PinInput(code,"6–12 digits"){code=it}
+                if(code.isNotBlank() || again.isNotBlank())PinInput(again,"Repeat PIN"){again=it}
+                Note("You or a trusted person can set it. Recovery takes at least 24 hours and respects the minimum end.")
+            }
+            if(error.isNotBlank())Note(error)
+            Button(onClick={dialog="Enable Strict Mode?"},enabled=valid && !busy,modifier=Modifier.fillMaxWidth().height(52.dp)){
+                Text("Enable Strict Mode")
+            }
+        }
+        if(logs.isNotEmpty())Panel {
+            Heading("Protection events")
+            logs.forEach {Note(it)}
+        }
+    }
+    if(dialog.isNotEmpty())AlertDialog(onDismissRequest={dialog=""},title={Text(dialog)},
+        text={Text(when(dialog){
+            "Recovery" -> "Wait at least 24 hours, the configured delay and any minimum end. Then confirm without the PIN."
+            "Enable Strict Mode?" -> "Unlock delay · "+durationText(delaySeconds*1000L)+"\nChanges require a request and confirmation. This does not start either engine."
+            else -> "Release the settings lock? Your rules and services will keep their current state."
+        })},confirmButton={TextButton(onClick={
+            val action=dialog
+            dialog=""
+            if(action=="Recovery")Strict.request(true)
+            else if(!busy){
+                busy=true
+                val typed=code
+                jobs.launch {
+                    try {
+                        if(active==null){
+                            val secret=withContext(Dispatchers.Default){Strict.hash(typed)}
+                            val origin=Strict.time()
+                            val minimum=if(date==0L)0L else date-origin.wall
+                            if(minimum !in 0L..2592000000L)error="Choose a future date within 30 days."
+                            else Strict.activate(Commitment(profile,delaySeconds*1000L,minimum,origin),secret)
+                        } else {
+                            val verified=!Strict.pin || active.recovery || AdminPin.strictVerify(typed)
+                            if(!Strict.finish(active,verified)){error=if(AdminPin.waitMs(true)>0)"Try again in "+((AdminPin.waitMs(true)+999)/1000)+"s" else "Check the PIN and try again.";code=""}
+                        }
+                    } finally {busy=false}
+                }
+            }
+        }){Text(if(dialog=="Recovery")"Start recovery" else "Confirm")}},
+        dismissButton={TextButton(onClick={dialog=""}){Text("Cancel")}})
+}
+
+/** Experimental, deliberately separate from saved rules and Strict Mode. */
+class SnapLabActivity:ComponentActivity(){
+    private val jobs=CoroutineScope(SupervisorJob()+Dispatchers.Main.immediate)
+    private var session=SnapSession()
+    private var window:SnapWindow?=null
+    private var tunnel=0L
+    private var results by mutableStateOf(listOf<SnapResult>())
+    private var note by mutableStateOf("Ready · no samples yet")
+    private var busy by mutableStateOf(false)
+    private var dns by mutableStateOf(false)
+    private var allowed by mutableStateOf(false)
+    private var pending:String?=null
+    private val save=registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")){uri->
+        val report=pending
+        pending=null
+        if(uri!=null && report!=null)jobs.launch {
+            val written=withContext(Dispatchers.IO){
+                runCatching { checkNotNull(contentResolver.openOutputStream(uri,"wt")).bufferedWriter().use{it.write(report)} }.isSuccess
+            }
+            note=if(written)"Report saved" else "Could not save report"
+        }
+    }
+    override fun onCreate(savedInstanceState:Bundle?){
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent{
+            MaterialTheme(colorScheme=if(isSystemInDarkTheme())dark else light){
+                Column(Modifier.fillMaxSize().background(bg).safeDrawingPadding().padding(horizontal=18.dp)){
+                    Row(verticalAlignment=Alignment.CenterVertically){
+                        HeaderButton(true){finish()}
+                        Heading("Snapchat lab")
+                        Spacer(Modifier.weight(1f))
+                        TextButton(onClick={pending=snapReport(results);save.launch("Zen-Snapchat.txt")},enabled=results.isNotEmpty()&&!busy){Text("Export")}
+                    }
+                    Feed{
+                        Note("Diagnostic only. Tap a row to launch Snapchat. Start at Camera, open the target for 5 seconds, then return via Recents within 45 seconds.")
+                        if(!allowed) Note("Enable Usage data access in Settings first.")
+                        val status by Web.service.collectAsState()
+                        val prefs by Web.state.collectAsState()
+                        val tables=Web.live
+                        Panel{
+                            Row(verticalAlignment=Alignment.CenterVertically){
+                                Column(Modifier.weight(1f)){
+                                    Heading("DNS counts")
+                                    Note("Optional · "+status)
+                                }
+                                Switch(checked=dns && tables!=null,onCheckedChange={dns=it},enabled=tables!=null&&!busy)
+                            }
+                            if(tables!=null && prefs.policy.reason("snapchat.com",tables)!=null)
+                                Note("Your web rules block snapchat.com. Results may be incomplete.")
+                            if(dns && tables!=null) Note("Device-wide Snap domain groups only. Other apps can contribute.")
+                        }
+                        Note(note)
+                        Column(Modifier.fillMaxWidth().clip(shape).background(paper)) {
+                            SnapStep.values().forEach{step->
+                                val rows=results.filter{it.step==step}
+                                Row(Modifier.fillMaxWidth().clickable(enabled=allowed&&!busy){begin(step)}
+                                    .padding(horizontal=16.dp,vertical=14.dp),verticalAlignment=Alignment.CenterVertically){
+                                    Text(step.label,Modifier.weight(1f),fontWeight=FontWeight.SemiBold,color=ink)
+                                    Text(if(rows.isEmpty())"Start  ›" else "${rows.size} ×  "+rows.last().trail.take(14)+"  ›",color=jade)
+                                }
+                            }
+                        }
+                        Note("Last two runs per row. A1, A2… represent Android activities, not tabs. Samples stay in memory until you leave this page. Export before leaving.")
+                        Row{
+                            TextButton(onClick={results=results.dropLast(1);note="Last sample removed"},enabled=!busy&&results.isNotEmpty()){Text("Undo last")}
+                            TextButton(onClick={results=emptyList();session=SnapSession();note="Cleared"},enabled=!busy){Text("Clear all")}
+                        }
+                    }
+                }
+            }
+        }
+    }
+    private fun begin(step:SnapStep){
+        val intent=packageManager.getLaunchIntentForPackage(SnapWindow.PKG)
+        if(intent==null){note="Snapchat unavailable in this profile";return}
+        busy=true
+        tunnel=Metrics.vpn
+        val w=SnapWindow(step,System.currentTimeMillis(),android.os.SystemClock.elapsedRealtime(),dns&&Web.live!=null)
+        window=w
+        if(w.dns){
+            SnapProbe.current=w
+            jobs.launch{
+                delay(SnapWindow.LIMIT)
+                if(SnapProbe.current===w)SnapProbe.current=null
+            }
+        }
+        try{ startActivity(intent) }
+        catch(_:Exception){stopProbe();busy=false;note="Could not open Snapchat"}
+    }
+    private fun stopProbe(){
+        if(SnapProbe.current===window)SnapProbe.current=null
+        window=null
+    }
+    override fun onResume(){
+        super.onResume()
+        allowed=application.access().usage
+        val w=window?:return
+        stopProbe()
+        val end=System.currentTimeMillis()
+        val now=android.os.SystemClock.elapsedRealtime()
+        val vpn=Web.live!=null && tunnel!=0L && tunnel==Metrics.vpn
+        if(!allowed || !w.valid(end,now)){busy=false;note="Expired or interrupted · retry";return}
+        note="Reading ${w.step.label}…"
+        jobs.launch {
+            delay(1400)
+            val row=withContext(Dispatchers.IO){
+                runCatching{w.finish(now-w.elapsed,snapEvents(session,w.wall,end),vpn)}.getOrNull()
+            }
+            if(row==null)note="No usable activity events · retry"
+            else{
+                val previous=results.filter{it.step==row.step}
+                results=(if(previous.size>=2)results-previous.first() else results)+row
+                note="${row.step.label} · ${row.trail.take(35)}"
+            }
+            busy=false
+        }
+    }
+    override fun onDestroy(){
+        stopProbe()
+        jobs.cancel()
+        super.onDestroy()
+    }
+}
+
+@Composable private fun BackupActions(d:Dashboard) {
+    val context=LocalContext.current.applicationContext
+    val coordinator=(context as ZenApplication).coordinator
+    val state by Web.state.collectAsState()
+    val lock by Strict.current.collectAsState()
+    val jobs=rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var preview by remember { mutableStateOf<Pair<Backup,Set<String>>?>(null) }
+    fun message(text:String)=Toast.makeText(context,text,Toast.LENGTH_LONG).show()
+    val documents=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()){ result ->
+        val uri=result.data?.data
+        if(result.resultCode==Activity.RESULT_OK && uri!=null) {
+            if(uri.scheme!="content" || busy){message("Choose a local file");return@rememberLauncherForActivityResult}
+            busy=true
+            val snapshot=Backup(coordinator.ui.value.config.rules,Web.state.value.policy)
+            jobs.launch {
+                try {
+                    withContext(Dispatchers.IO){
+                        val data=java.io.ByteArrayOutputStream().also {snapshot.write(it)}.toByteArray()
+                        requireNotNull(context.contentResolver.openOutputStream(uri,"wt")).use { it.write(data) }
+                    }
+                    message("Backup saved")
+                } catch(e:Exception){message("Could not save backup")}
+                finally {busy=false}
+            }
+        }
+    }
+    val open=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()){ result ->
+        val uri=result.data?.data
+        if(result.resultCode==Activity.RESULT_OK && uri!=null) {
+            if(uri.scheme!="content" || busy || Strict.scope!=null){message("Restore unavailable");return@rememberLauncherForActivityResult}
+            busy=true
+            jobs.launch {
+                try {
+                    preview=withContext(Dispatchers.IO){
+                        val b=requireNotNull(context.contentResolver.openInputStream(uri)).use { Backup.read(it) }
+                        b to context.apps().filterNot {it.protected}.map {it.pkg}.toSet()
+                    }
+                } catch(e:Exception){message("Cannot read this backup")}
+                finally {busy=false}
+            }
+        }
+    }
+    fun pick(save:Boolean){
+        val i=Intent(if(save)Intent.ACTION_CREATE_DOCUMENT else Intent.ACTION_OPEN_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_LOCAL_ONLY,true)
+        i.type=if(save)"application/octet-stream" else "*/*"
+        if(save)i.putExtra(Intent.EXTRA_TITLE,"Cap2027.zen")
+        runCatching { if(save)documents.launch(i) else open.launch(i) }.onFailure {message("File picker unavailable")}
+    }
+    Heading("Zen2027 migration")
+    HistoryImport(d)
+    HistoryExport(d,"Cap2027")
+    Heading("Local backup")
+    Note("Rules and web filters, including exceptions. Unencrypted. Keep your file private. No PIN or history.")
+    Row(horizontalArrangement=Arrangement.spacedBy(12.dp)){
+        OutlinedButton(onClick={pick(true)},enabled=!busy && (d.config.rules.isNotEmpty() || state.policy!=Policy())){Text("Back up")}
+        OutlinedButton(onClick={pick(false)},enabled=!busy && lock==null){Text("Restore")}
+    }
+    if(lock!=null)Note("Restore is unavailable during Strict Mode.")
+    preview?.let { (b,selectable) ->
+        val rules=b.canRestoreRules(d.config,lock!=null,selectable)
+        val web=b.canRestoreWeb(state.policy,lock!=null,state.requested || Web.live!=null)
+        AlertDialog(onDismissRequest={preview=null},title={Text("Restore settings?")},
+            text={Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)){
+                Text("Choose one empty section. Protection stays off. Only use your own backup.")
+                Text("Rules  ${b.rules.size} · Filters  ${b.web.enabled.size}\nDomains  ${b.web.custom.size} · Exceptions  ${b.web.exceptions.size}")
+                if(b.rules.any { !selectable.containsAll(it.apps) })Text("Some apps are missing or protected.")
+                if(b.web.exceptions.isNotEmpty())Text("Exceptions override filters. Review before enabling.")
+                if(b.rules.isNotEmpty())OutlinedButton(enabled=rules,onClick={
+                    preview=null
+                    busy=true
+                    jobs.launch {
+                        try {
+                            val current=withContext(Dispatchers.IO){context.apps().filterNot {it.protected}.map {it.pkg}.toSet()}
+                            if(!coordinator.restoreRules(b,current))message("Rules unchanged")
+                        } catch(e:Exception){message("Cannot restore rules")}
+                        finally {busy=false}
+                    }
+                }){Text("Restore rules")}
+                if(b.web!=Policy())OutlinedButton(enabled=web,onClick={
+                    preview=null
+                    message(if(Web.restore(b))"Filters restored · Web protection remains off" else "Filters unchanged")
+                }){Text("Restore web filters")}
+            }},confirmButton={TextButton(onClick={preview=null}){Text("Cancel")}})
+    }
+}

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"><uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"/><uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
+<uses-permission android:name="android.permission.INTERNET"/>
+<uses-permission android:name="android.permission.VIBRATE"/>
+<uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS"/>
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+<uses-feature android:name="android.hardware.camera" android:required="false"/>
+<uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
+<queries>
+    <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
+    <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.HOME"/></intent>
+</queries><application android:name=".Lang" android:allowBackup="false" android:fullBackupContent="false" android:label="2027" android:icon="@drawable/cap2027_brand" android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.NoActionBar" android:supportsRtl="true"><activity android:name=".MainActivity" android:configChanges="uiMode|locale|layoutDirection" android:exported="true" android:windowSoftInputMode="adjustResize"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
+<activity android:name=".StrengthActivity" android:exported="false" android:windowSoftInputMode="adjustResize"/>
+<service android:name=".WorkoutService" android:exported="false" android:foregroundServiceType="specialUse">
+    <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-started manual lifting session with interactive set logging and live rest countdown; no sensors"/>
+</service>
+<receiver android:name=".StrengthRestEffects" android:exported="false">
+    <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED"/>
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+        <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"/>
+    </intent-filter>
+</receiver>
+<activity android:name="com.journeyapps.barcodescanner.CaptureActivity"
+    android:screenOrientation="behind" tools:replace="android:screenOrientation"/>
+<service android:name=".ReminderAlarms" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true"/>
+<receiver android:name=".ReminderReceiver" android:exported="false"><intent-filter>
+<action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.TIMEZONE_CHANGED"/>
+<action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"/>
+<action android:name="android.app.action.APP_BLOCK_STATE_CHANGED"/><action android:name="android.app.action.NOTIFICATION_CHANNEL_BLOCK_STATE_CHANGED"/>
+<action android:name="android.intent.action.TIME_SET"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+</intent-filter></receiver>
+<activity android:name=".WidgetSetup" android:exported="true" android:excludeFromRecents="true">
+<intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE"/></intent-filter>
+</activity>
+<receiver android:name=".GoalsWidget" android:exported="true" android:label="@string/widget_title"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+<action android:name="android.intent.action.DATE_CHANGED"/>
+<action android:name="android.intent.action.TIME_SET"/>
+<action android:name="android.intent.action.TIMEZONE_CHANGED"/>
+<action android:name="android.intent.action.LOCALE_CHANGED"/>
+<action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_2027_info"/></receiver></application></manifest>

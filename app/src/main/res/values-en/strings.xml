@@ -1,0 +1,619 @@
+<resources>
+    <string name="exercise_abduction" formatted="false">"Hip Abduction (Machine)"</string>
+    <string name="exercise_arnold" formatted="false">"Arnold Press"</string>
+    <string name="exercise_back_ext" formatted="false">"Back Extension"</string>
+    <string name="exercise_bb_row" formatted="false">"Bent Over Row (Barbell)"</string>
+    <string name="exercise_bench" formatted="false">"Bench Press (Barbell)"</string>
+    <string name="exercise_calf" formatted="false">"Standing Calf Raise"</string>
+    <string name="exercise_chin" formatted="false">"Chin-Up"</string>
+    <string name="exercise_crunch" formatted="false">"Crunch"</string>
+    <string name="exercise_curl" formatted="false">"Biceps Curl (Barbell)"</string>
+    <string name="exercise_curl_leg" formatted="false">"Leg Curl"</string>
+    <string name="exercise_cycle" formatted="false">"Cycling"</string>
+    <string name="exercise_db_bench" formatted="false">"Bench Press (Dumbbell)"</string>
+    <string name="exercise_db_ohp" formatted="false">"Shoulder Press (Dumbbell)"</string>
+    <string name="exercise_db_row" formatted="false">"One-Arm Row (Dumbbell)"</string>
+    <string name="exercise_dead_bug" formatted="false">"Dead Bug"</string>
+    <string name="exercise_deadlift" formatted="false">"Deadlift (Barbell)"</string>
+    <string name="exercise_dip" formatted="false">"Triceps Dip"</string>
+    <string name="exercise_dip_assisted" formatted="false">"Assisted Dip"</string>
+    <string name="exercise_dip_loaded" formatted="false">"Weighted Dip"</string>
+    <string name="exercise_face_pull" formatted="false">"Face Pull"</string>
+    <string name="exercise_fly" formatted="false">"Chest Fly (Cable)"</string>
+    <string name="exercise_front_squat" formatted="false">"Front Squat"</string>
+    <string name="exercise_glute_bridge" formatted="false">"Glute Bridge"</string>
+    <string name="exercise_goblet" formatted="false">"Goblet Squat"</string>
+    <string name="exercise_hammer" formatted="false">"Hammer Curl"</string>
+    <string name="exercise_hip" formatted="false">"Hip Thrust"</string>
+    <string name="exercise_incline" formatted="false">"Incline Bench Press (Dumbbell)"</string>
+    <string name="exercise_incline_curl" formatted="false">"Incline Curl (Dumbbell)"</string>
+    <string name="exercise_jump_rope" formatted="false">"Jump Rope"</string>
+    <string name="exercise_lateral" formatted="false">"Lateral Raise (Dumbbell)"</string>
+    <string name="exercise_leg_ext" formatted="false">"Leg Extension"</string>
+    <string name="exercise_leg_raise" formatted="false">"Leg Raise"</string>
+    <string name="exercise_low_row" formatted="false">"Seated Row (Cable)"</string>
+    <string name="exercise_lunge" formatted="false">"Alternating Lunge (Dumbbell)"</string>
+    <string name="exercise_ohp" formatted="false">"Overhead Press (Barbell)"</string>
+    <string name="exercise_overhead_tri" formatted="false">"Overhead Triceps Extension"</string>
+    <string name="exercise_plank" formatted="false">"Plank"</string>
+    <string name="exercise_press" formatted="false">"Leg Press"</string>
+    <string name="exercise_pull_assisted" formatted="false">"Assisted Pull-Up"</string>
+    <string name="exercise_pull_up" formatted="false">"Pull-Up"</string>
+    <string name="exercise_pull_weighted" formatted="false">"Weighted Pull-Up"</string>
+    <string name="exercise_pulldown" formatted="false">"Lat Pulldown"</string>
+    <string name="exercise_pullover" formatted="false">"Straight-Arm Pulldown (Cable)"</string>
+    <string name="exercise_push_up" formatted="false">"Push-Up"</string>
+    <string name="exercise_pushdown" formatted="false">"Triceps Pushdown"</string>
+    <string name="exercise_rdl" formatted="false">"Romanian Deadlift"</string>
+    <string name="exercise_rear" formatted="false">"Reverse Fly (Dumbbell)"</string>
+    <string name="exercise_rower" formatted="false">"Rowing Machine"</string>
+    <string name="exercise_run" formatted="false">"Running"</string>
+    <string name="exercise_seated_calf" formatted="false">"Seated Calf Raise"</string>
+    <string name="exercise_side_plank" formatted="false">"Side Plank"</string>
+    <string name="exercise_split" formatted="false">"Bulgarian Split Squat"</string>
+    <string name="exercise_squat" formatted="false">"Squat (Barbell)"</string>
+    <string name="exercise_swing" formatted="false">"Kettlebell Swing"</string>
+    <string name="exercise_walk" formatted="false">"Walking"</string>
+    <string name="exercise_wrist_curl" formatted="false">"Wrist Curl"</string>
+    <string name="msg_1_month" formatted="false">"1 month"</string>
+    <string name="msg_1f_sets" formatted="false">"%.1f sets"</string>
+    <string name="msg_1m" formatted="false">"1M"</string>
+    <string name="msg_1y" formatted="false">"1Y"</string>
+    <string name="msg_2027_reminder_test" formatted="false">"2027 · Reminder test"</string>
+    <string name="msg_28_days" formatted="false">"28 days ·"</string>
+    <string name="msg_30s" formatted="false">"+30s"</string>
+    <string name="msg_3_months" formatted="false">"3 months"</string>
+    <string name="msg_3m" formatted="false">"3M"</string>
+    <string name="msg_6_months" formatted="false">"6 months"</string>
+    <string name="msg_6m" formatted="false">"6M"</string>
+    <string name="msg_a_chapter_or_a_few_lines_your_call" formatted="false">"A chapter or a few lines? Your call."</string>
+    <string name="msg_a_muscle_can_t_be_in_both_groups" formatted="false">"A muscle can\'t be in both groups"</string>
+    <string name="msg_about" formatted="false">"About"</string>
+    <string name="msg_action_done" formatted="false">"Action · Done"</string>
+    <string name="msg_action_in_30_min" formatted="false">"Action · In 30 min"</string>
+    <string name="msg_action_unavailable" formatted="false">"Action unavailable."</string>
+    <string name="msg_actions_for" formatted="false">"Actions for"</string>
+    <string name="msg_activity_reminders" formatted="false">"Activity reminders"</string>
+    <string name="msg_actual" formatted="false">"Actual"</string>
+    <string name="msg_actual_1rm" formatted="false">"Actual 1RM"</string>
+    <string name="msg_actual_best_set_with_at_least_this_many_reps" formatted="false">"Actual · Best set with at least this many reps, excluding warm-ups."</string>
+    <string name="msg_add_30_seconds" formatted="false">"Add 30 seconds"</string>
+    <string name="msg_add_exercise" formatted="false">"Add Exercise"</string>
+    <string name="msg_add_exercises" formatted="false">"＋  Add exercises"</string>
+    <string name="msg_add_set" formatted="false">"Add Set"</string>
+    <string name="msg_add_to_favorites" formatted="false">"Add to favorites"</string>
+    <string name="msg_added_volume" formatted="false">"Added volume"</string>
+    <string name="msg_added_weight" formatted="false">"Added weight"</string>
+    <string name="msg_added_weight_volume" formatted="false">"Added weight volume"</string>
+    <string name="msg_all_dates" formatted="false">"All dates"</string>
+    <string name="msg_all_tout" formatted="false">"All"</string>
+    <string name="msg_allow_notifications" formatted="false">"Allow notifications"</string>
+    <string name="msg_allowed" formatted="false">"Allowed"</string>
+    <string name="msg_analysis" formatted="false">"Analysis"</string>
+    <string name="msg_android_may_delay_alerts_in_the_background" formatted="false">"Android may delay alerts in the background."</string>
+    <string name="msg_annual_target" formatted="false">"Annual target ·"</string>
+    <string name="msg_annual_target_objectif_annuel" formatted="false">"Annual target"</string>
+    <string name="msg_apply" formatted="false">"Apply"</string>
+    <string name="msg_approximate" formatted="false">"Approximate"</string>
+    <string name="msg_archive" formatted="false">"Archive"</string>
+    <string name="msg_archive_exercise" formatted="false">"Archive exercise?"</string>
+    <string name="msg_archive_template" formatted="false">"Archive template?"</string>
+    <string name="msg_arms" formatted="false">"Arms"</string>
+    <string name="msg_assistance" formatted="false">"Assistance"</string>
+    <string name="msg_assistance_aide" formatted="false">"Assistance"</string>
+    <string name="msg_assisted_bodyweight" formatted="false">"Assisted Bodyweight"</string>
+    <string name="msg_at" formatted="false">"at"</string>
+    <string name="msg_auto_rest" formatted="false">"Auto rest"</string>
+    <string name="msg_back" formatted="false">"Back"</string>
+    <string name="msg_back_retour" formatted="false">"Back"</string>
+    <string name="msg_backup_exceeds_the_size_limit" formatted="false">"Backup exceeds the size limit"</string>
+    <string name="msg_backup_too_large" formatted="false">"Backup too large"</string>
+    <string name="msg_barbell" formatted="false">"Barbell"</string>
+    <string name="msg_biceps" formatted="false">"Biceps"</string>
+    <string name="msg_body_part" formatted="false">"Body part"</string>
+    <string name="msg_bodyweight" formatted="false">"Bodyweight"</string>
+    <string name="msg_bodyweight_kg" formatted="false">"Bodyweight (kg)"</string>
+    <string name="msg_bodyweight_lb" formatted="false">"Bodyweight (lb)"</string>
+    <string name="msg_bodyweight_volume" formatted="false">"Bodyweight volume"</string>
+    <string name="msg_cable" formatted="false">"Cable"</string>
+    <string name="msg_calculations" formatted="false">"Calculations"</string>
+    <string name="msg_calories_and_performance" formatted="false">"Calories and performance"</string>
+    <string name="msg_calves" formatted="false">"Calves"</string>
+    <string name="msg_can_t_read_the_workout_database" formatted="false">"Can\'t read the workout database"</string>
+    <string name="msg_can_t_resume" formatted="false">"Can\'t resume"</string>
+    <string name="msg_cancel" formatted="false">"Cancel"</string>
+    <string name="msg_cardio" formatted="false">"Cardio"</string>
+    <string name="msg_catalog_unavailable_try_again_or_enter_the_l" formatted="false">"Catalog unavailable. Try again or enter the label details."</string>
+    <string name="msg_category" formatted="false">"Category"</string>
+    <string name="msg_center_the_product_barcode" formatted="false">"Center the product barcode"</string>
+    <string name="msg_charts" formatted="false">"Charts"</string>
+    <string name="msg_chest" formatted="false">"Chest"</string>
+    <string name="msg_choose_exercise" formatted="false">"Choose Exercise"</string>
+    <string name="msg_close" formatted="false">"Close"</string>
+    <string name="msg_comparable_days" formatted="false">"comparable days."</string>
+    <string name="msg_complete_at_least_one_set" formatted="false">"Complete at least one set."</string>
+    <string name="msg_complete_at_least_one_set_to_finish" formatted="false">"Complete at least one set to finish"</string>
+    <string name="msg_complete_set" formatted="false">"Complete set"</string>
+    <string name="msg_completed_sets_will_become_your_new_targets" formatted="false">"Completed sets will become your new targets."</string>
+    <string name="msg_confirm" formatted="false">"Confirm"</string>
+    <string name="msg_consistency_regularite" formatted="false">"Consistency ·"</string>
+    <string name="msg_core" formatted="false">"Core"</string>
+    <string name="msg_correct_completed_sets_before_finishing" formatted="false">"Correct completed sets before finishing."</string>
+    <string name="msg_couldn_t_complete_the_action_try_again" formatted="false">"Couldn\'t complete the action. Try again."</string>
+    <string name="msg_couldn_t_confirm_the_restore" formatted="false">"Couldn\'t confirm the restore"</string>
+    <string name="msg_couldn_t_read_or_write_the_selected_file" formatted="false">"Couldn\'t read or write the selected file."</string>
+    <string name="msg_create_template" formatted="false">"＋  Create template"</string>
+    <string name="msg_create_template_creer_un_program" formatted="false">"Create template"</string>
+    <string name="msg_csv_exported" formatted="false">"CSV exported."</string>
+    <string name="msg_daily_averages_0f_kcal_0f_g_protein_0f_g_car" formatted="false">"Daily averages · %.0f kcal, %.0f g protein, %.0f g carbs, %.0f g fat (%d/%d days logged)."</string>
+    <string name="msg_sample_30" formatted="false">Exemple 30</string>
+    <string name="msg_date_and_duration" formatted="false">"Date and duration"</string>
+    <string name="msg_date_yyyy_mm_dd" formatted="false">"Date (YYYY-MM-DD)"</string>
+    <string name="msg_day_jour_alt" formatted="false">"Day"</string>
+    <string name="msg_days_jours_alt" formatted="false">"days."</string>
+    <string name="msg_default" formatted="false">"Default"</string>
+    <string name="msg_default_rest" formatted="false">"Default rest ·"</string>
+    <string name="msg_default_rest_repos_par_defaut" formatted="false">"Default rest"</string>
+    <string name="msg_delete" formatted="false">"Delete"</string>
+    <string name="msg_delete_folder" formatted="false">"Delete folder?"</string>
+    <string name="msg_delete_template" formatted="false">"Delete template?"</string>
+    <string name="msg_delete_workout" formatted="false">"Delete workout"</string>
+    <string name="msg_delete_workout_supprimer_cette_" formatted="false">"Delete workout?"</string>
+    <string name="msg_delivery_delayed" formatted="false">"Delivery delayed ·"</string>
+    <string name="msg_detailed_analysis" formatted="false">"Detailed analysis"</string>
+    <string name="msg_discard_the_active_workout_before_deleting_i" formatted="false">"Discard the active workout before deleting it"</string>
+    <string name="msg_discard_workout" formatted="false">"Discard workout"</string>
+    <string name="msg_discard_workout_abandonner_la_se" formatted="false">"Discard workout?"</string>
+    <string name="msg_display_unit" formatted="false">"Display unit"</string>
+    <string name="msg_dist" formatted="false">"Dist."</string>
+    <string name="msg_distance" formatted="false">"Distance"</string>
+    <string name="msg_distance_and_duration" formatted="false">"Distance and Duration"</string>
+    <string name="msg_done" formatted="false">"Done"</string>
+    <string name="msg_drop_set" formatted="false">"Drop set"</string>
+    <string name="msg_dumbbell" formatted="false">"Dumbbell"</string>
+    <string name="msg_duplicate" formatted="false">"Duplicate"</string>
+    <string name="msg_duration" formatted="false">"Duration"</string>
+    <string name="msg_duration_min" formatted="false">"Duration (min)"</string>
+    <string name="msg_sample_4" formatted="false">Exemple 4</string>
+    <string name="msg_edit" formatted="false">"Edit"</string>
+    <string name="msg_edit_exercise" formatted="false">"Edit exercise"</string>
+    <string name="msg_effort_and_bodyweight" formatted="false">"Effort and bodyweight"</string>
+    <string name="msg_eligible" formatted="false">"· Eligible"</string>
+    <string name="msg_empty_rule" formatted="false">"Empty rule"</string>
+    <string name="msg_empty_workout" formatted="false">"Empty Workout"</string>
+    <string name="msg_enable_notifications_and_their_channel" formatted="false">"Enable notifications and their channel."</string>
+    <string name="msg_end_of_rest" formatted="false">"End of rest"</string>
+    <string name="msg_enter" formatted="false">"Enter"</string>
+    <string name="msg_enter_1_to_3_600_seconds" formatted="false">"Enter 1 to 3,600 seconds"</string>
+    <string name="msg_enter_a_name_and_a_primary_muscle" formatted="false">"Enter a name and a primary muscle"</string>
+    <string name="msg_enter_a_target_between_0_and_2_000" formatted="false">"Enter a target between 0 and 2,000"</string>
+    <string name="msg_enter_a_template_name" formatted="false">"Enter a template name."</string>
+    <string name="msg_enter_set_details" formatted="false">"Enter set details"</string>
+    <string name="msg_enter_the_duration_in_minutes" formatted="false">"Enter the duration in minutes"</string>
+    <string name="msg_equipment" formatted="false">"Equipment"</string>
+    <string name="msg_est_1rm" formatted="false">"Est. 1RM ("</string>
+    <string name="msg_estimate" formatted="false">"Estimate"</string>
+    <string name="msg_estimated_1rm" formatted="false">"Estimated 1RM"</string>
+    <string name="msg_estimated_1rm_bodyweight_load" formatted="false">"Estimated 1RM · bodyweight + load"</string>
+    <string name="msg_estimated_1rm_brzycki" formatted="false">"Estimated 1RM · Brzycki"</string>
+    <string name="msg_estimated_1rm_epley" formatted="false">"Estimated 1RM · Epley"</string>
+    <string name="msg_estimated_1rm_per_hand" formatted="false">"Estimated 1RM · per hand"</string>
+    <string name="msg_exact" formatted="false">"Exact"</string>
+    <string name="msg_exact_alarm_settings" formatted="false">"Exact alarm settings"</string>
+    <string name="msg_exact_alarm_unavailable" formatted="false">"Exact alarm unavailable"</string>
+    <string name="msg_exercise" formatted="false">"Exercise"</string>
+    <string name="msg_exercise_demo_play_or_pause" formatted="false">"Exercise demo · play or pause"</string>
+    <string name="msg_exercise_library" formatted="false">"Exercise Library"</string>
+    <string name="msg_exercise_missing_from_this_workout" formatted="false">"Exercise missing from this workout"</string>
+    <string name="msg_exercise_muscle_or_equipment" formatted="false">"Exercise, muscle or equipment"</string>
+    <string name="msg_exercise_not_found" formatted="false">"Exercise not found"</string>
+    <string name="msg_exercise_options" formatted="false">"Exercise options"</string>
+    <string name="msg_exercises" formatted="false">"Exercises"</string>
+    <string name="msg_exercises_exercices" formatted="false">"exercises"</string>
+    <string name="msg_expand" formatted="false">"Expand"</string>
+    <string name="msg_export_sets_csv" formatted="false">"Export sets (CSV)"</string>
+    <string name="msg_failure" formatted="false">"Failure"</string>
+    <string name="msg_fallback_alarm_unavailable" formatted="false">"Fallback alarm unavailable"</string>
+    <string name="msg_favorites" formatted="false">"Favorites"</string>
+    <string name="msg_file_unavailable" formatted="false">"File unavailable"</string>
+    <string name="msg_fill_in_the_set_details" formatted="false">"Fill in the set details."</string>
+    <string name="msg_fill_in_the_set_details_completez_les_me" formatted="false">"Fill in the set details"</string>
+    <string name="msg_filter" formatted="false">"Filter"</string>
+    <string name="msg_filters" formatted="false">"Filters ("</string>
+    <string name="msg_finish" formatted="false">"Finish"</string>
+    <string name="msg_finish_restoring_data" formatted="false">"Finish restoring data"</string>
+    <string name="msg_finish_restoring_workout_data" formatted="false">"Finish restoring workout data"</string>
+    <string name="msg_finish_terminer" formatted="false">"Finish"</string>
+    <string name="msg_finish_workout" formatted="false">"Finish workout"</string>
+    <string name="msg_folder_options_for" formatted="false">"Folder options for"</string>
+    <string name="msg_forearms" formatted="false">"Forearms"</string>
+    <string name="msg_frequency" formatted="false">"Frequency"</string>
+    <string name="msg_full_body" formatted="false">"Full Body"</string>
+    <string name="msg_glutes" formatted="false">"Glutes"</string>
+    <string name="msg_goal_linked_to_analysis" formatted="false">"Goal linked to analysis."</string>
+    <string name="msg_goal_unlinked" formatted="false">"Goal unlinked."</string>
+    <string name="msg_goals_reached_objectifs_attein" formatted="false">"goals reached"</string>
+    <string name="msg_sample_31" formatted="false">Exemple 31</string>
+    <string name="msg_hamstrings" formatted="false">"Hamstrings"</string>
+    <string name="msg_history_historique" formatted="false">"History"</string>
+    <string name="msg_history_historique_alt" formatted="false">"History  ›"</string>
+    <string name="msg_how_performance_is_calculated" formatted="false">"How performance is calculated"</string>
+    <string name="msg_in_30_min" formatted="false">"In 30 min"</string>
+    <string name="msg_in_the_previous_28_days" formatted="false">"in the previous 28 days."</string>
+    <string name="msg_including_this_week" formatted="false">", including this week."</string>
+    <string name="msg_incompatible_measurements" formatted="false">"Incompatible measurements"</string>
+    <string name="msg_incompatible_workout_backup_version" formatted="false">"Incompatible workout backup version"</string>
+    <string name="msg_incomplete_workout_restore" formatted="false">"Incomplete workout restore"</string>
+    <string name="msg_incorrect_row_count" formatted="false">"Incorrect row count"</string>
+    <string name="msg_indirect" formatted="false">"indirect"</string>
+    <string name="msg_instructions" formatted="false">"Instructions"</string>
+    <string name="msg_invalid_alert" formatted="false">"Invalid alert"</string>
+    <string name="msg_invalid_annual_target" formatted="false">"Invalid annual target"</string>
+    <string name="msg_invalid_backup_your_local_data_is_safe" formatted="false">"Invalid backup. Your local data is safe."</string>
+    <string name="msg_invalid_catalog_index" formatted="false">"Invalid catalog index"</string>
+    <string name="msg_invalid_date_or_duration" formatted="false">"Invalid date or duration"</string>
+    <string name="msg_invalid_draft" formatted="false">"Invalid draft"</string>
+    <string name="msg_invalid_entry" formatted="false">"Invalid entry."</string>
+    <string name="msg_invalid_goal_reference" formatted="false">"Invalid goal reference"</string>
+    <string name="msg_invalid_id" formatted="false">"Invalid ID"</string>
+    <string name="msg_invalid_json_document" formatted="false">"Invalid JSON document"</string>
+    <string name="msg_invalid_preference" formatted="false">"Invalid preference"</string>
+    <string name="msg_invalid_rest" formatted="false">"Invalid rest"</string>
+    <string name="msg_invalid_set_target" formatted="false">"Invalid set target"</string>
+    <string name="msg_invalid_template_order" formatted="false">"Invalid template order"</string>
+    <string name="msg_invalid_workout" formatted="false">"Invalid workout"</string>
+    <string name="msg_invalid_workout_data_your_local_data_is_safe_bloc_musculation" formatted="false">"Invalid workout data. Your local data is safe."</string>
+    <string name="msg_it_will_be_removed_from_your_templates" formatted="false">"It will be removed from your templates."</string>
+    <string name="msg_its_results_will_be_removed_from_your_stats" formatted="false">"Its results will be removed from your stats."</string>
+    <string name="msg_its_sets_will_be_removed_from_this_workout_o" formatted="false">"Its sets will be removed from this workout or template."</string>
+    <string name="msg_json_file_exported" formatted="false">"JSON file exported."</string>
+    <string name="msg_kettlebell" formatted="false">"Kettlebell"</string>
+    <string name="msg_kg_reps" formatted="false">"kg × reps"</string>
+    <string name="msg_sample_9" formatted="false">Exemple 9</string>
+    <string name="msg_last_performed" formatted="false">"Last performed"</string>
+    <string name="msg_last_performed_derniere_seance" formatted="false">"Last performed:"</string>
+    <string name="msg_lb_reps" formatted="false">"lb × reps"</string>
+    <string name="msg_least_assistance" formatted="false">"Least assistance"</string>
+    <string name="msg_leave_template" formatted="false">"Leave template?"</string>
+    <string name="msg_legs" formatted="false">"Legs"</string>
+    <string name="msg_link_a_2027_goal" formatted="false">"Link a 2027 goal"</string>
+    <string name="msg_link_to_workout_habit" formatted="false">"Link to Workout habit ·"</string>
+    <string name="msg_linked_goal" formatted="false">"Linked goal"</string>
+    <string name="msg_live_updates" formatted="false">"Live Updates ·"</string>
+    <string name="msg_longest_distance" formatted="false">"Longest distance"</string>
+    <string name="msg_longest_duration" formatted="false">"Longest duration"</string>
+    <string name="msg_lower_back" formatted="false">"Lower Back"</string>
+    <string name="msg_machine" formatted="false">"Machine"</string>
+    <string name="msg_machine_other" formatted="false">"Machine / Other"</string>
+    <string name="msg_manage_templates" formatted="false">"Manage templates"</string>
+    <string name="msg_matched_days_at_least_eight_are_needed_for_c" formatted="false">"matched days. At least eight are needed for comparison."</string>
+    <string name="msg_max_added_weight" formatted="false">"Max added weight"</string>
+    <string name="msg_max_reps" formatted="false">"Max reps"</string>
+    <string name="msg_max_set_volume" formatted="false">"Max set volume"</string>
+    <string name="msg_max_weight" formatted="false">"Max weight"</string>
+    <string name="msg_meters" formatted="false">"Meters"</string>
+    <string name="msg_metrics" formatted="false">"Metrics"</string>
+    <string name="msg_min_min" formatted="false">"min ·"</string>
+    <string name="msg_min_min_alt" formatted="false">"min  ›"</string>
+    <string name="msg_min_workout" formatted="false">"min / workout"</string>
+    <string name="msg_sample_18" formatted="false">Exemple 18</string>
+    <string name="msg_move_down" formatted="false">"Move down"</string>
+    <string name="msg_move_up" formatted="false">"Move up"</string>
+    <string name="msg_muscle_breakdown" formatted="false">"Muscle breakdown"</string>
+    <string name="msg_n_nbrzycki_weight_36_37_reps_for_210_reps_es" formatted="false">"\n\nBrzycki · weight × 36 / (37 − reps) for 2–10 reps. Estimates stop at 10 reps."</string>
+    <string name="msg_n_nsets_and_1rm_per_hand_max_weight_and_volu" formatted="false">"\n\nSets and 1RM per hand. Max weight and volume for both dumbbells."</string>
+    <string name="msg_n_nvolume_includes_added_weight_only_1rm_use" formatted="false">"\n\nVolume includes added weight only. 1RM uses known bodyweight plus added weight."</string>
+    <string name="msg_name" formatted="false">"Name"</string>
+    <string name="msg_name_and_notes" formatted="false">"Name and notes"</string>
+    <string name="msg_never" formatted="false">"Never"</string>
+    <string name="msg_new_exercise" formatted="false">"New Exercise"</string>
+    <string name="msg_new_folder" formatted="false">"New folder"</string>
+    <string name="msg_new_template" formatted="false">"New template"</string>
+    <string name="msg_newer_workout_database" formatted="false">"Newer workout database"</string>
+    <string name="msg_next_month" formatted="false">"Next month"</string>
+    <string name="msg_no" formatted="false">"No"</string>
+    <string name="msg_no_completed_workouts" formatted="false">"No completed workouts."</string>
+    <string name="msg_no_data" formatted="false">"No data"</string>
+    <string name="msg_no_exercises" formatted="false">"No exercises"</string>
+    <string name="msg_no_favorites" formatted="false">"No favorites"</string>
+    <string name="msg_no_folder" formatted="false">"No folder"</string>
+    <string name="msg_no_reminders_scheduled" formatted="false">"No reminders scheduled"</string>
+    <string name="msg_no_templates_to_update" formatted="false">"No templates to update."</string>
+    <string name="msg_no_tracking_period_set" formatted="false">"· No tracking period set."</string>
+    <string name="msg_no_workouts_in_this_period" formatted="false">"No workouts in this period."</string>
+    <string name="msg_no_workouts_logged" formatted="false">"No workouts logged."</string>
+    <string name="msg_none" formatted="false">"None"</string>
+    <string name="msg_not_eligible" formatted="false">"· Not eligible"</string>
+    <string name="msg_not_enough_variation_over" formatted="false">"· Not enough variation over"</string>
+    <string name="msg_notes" formatted="false">"Notes"</string>
+    <string name="msg_notes_rest_and_superset" formatted="false">"Notes, rest and superset"</string>
+    <string name="msg_notifications_are_on" formatted="false">"Notifications are on."</string>
+    <string name="msg_nreset" formatted="false">"\nReset"</string>
+    <string name="msg_of" formatted="false">"of"</string>
+    <string name="msg_off_desactive" formatted="false">"Off  ›"</string>
+    <string name="msg_off_desactivees" formatted="false">"Off"</string>
+    <string name="msg_only_rest_can_be_changed_for_this_exercise" formatted="false">"Only rest can be changed for this exercise"</string>
+    <string name="msg_open" formatted="false">"Open"</string>
+    <string name="msg_open_food_facts_is_busy_try_again_in_a_minut" formatted="false">"Open Food Facts is busy. Try again in a minute."</string>
+    <string name="msg_optional_note" formatted="false">"Optional note"</string>
+    <string name="msg_options_for" formatted="false">"Options for"</string>
+    <string name="msg_other" formatted="false">"Other"</string>
+    <string name="msg_pause" formatted="false">"Pause"</string>
+    <string name="msg_per_dumbbell" formatted="false">"Per dumbbell"</string>
+    <string name="msg_per_dumbbell_2" formatted="false">"Per dumbbell × 2  ⇄"</string>
+    <string name="msg_performance" formatted="false">"Performance"</string>
+    <string name="msg_possible_plateau_three_similar_sessions_in_a" formatted="false">"Possible plateau · Three similar sessions in a row. Log your reps in reserve before adjusting the weight."</string>
+    <string name="msg_previous" formatted="false">"Previous"</string>
+    <string name="msg_previous_month" formatted="false">"Previous month"</string>
+    <string name="msg_previous_records" formatted="false">"Previous records"</string>
+    <string name="msg_primary_muscles" formatted="false">"Primary muscles"</string>
+    <string name="msg_progress_log_at_least_four_comparable_days_f" formatted="false">"Progress · Log at least four comparable days for a suggestion."</string>
+    <string name="msg_progress_progression" formatted="false">"Progress"</string>
+    <string name="msg_progressive_overload_if_your_form_stays_cons" formatted="false">"Progressive overload · If your form stays consistent, try one more rep at the same weight."</string>
+    <string name="msg_promoted" formatted="false">"Promoted"</string>
+    <string name="msg_quads" formatted="false">"Quads"</string>
+    <string name="msg_sample_0" formatted="false">Sample mass</string>
+    <string name="msg_sample_26" formatted="false">Exemple 26</string>
+    <string name="msg_reading" formatted="false">"Reading"</string>
+    <string name="msg_reading_workouts_and_personal_goals" formatted="false">"Reading, workouts and personal goals"</string>
+    <string name="msg_ready_to_get_back_to_training" formatted="false">"Ready to get back to training?"</string>
+    <string name="msg_record_history" formatted="false">"Record history  ＋"</string>
+    <string name="msg_record_history_historique_des_r" formatted="false">"Record history  −"</string>
+    <string name="msg_record_history_historique_des_r_alt" formatted="false">"Record history"</string>
+    <string name="msg_records" formatted="false">"Records"</string>
+    <string name="msg_records_records" formatted="false">"records"</string>
+    <string name="msg_remove" formatted="false">"Remove"</string>
+    <string name="msg_remove_exercise" formatted="false">"Remove exercise?"</string>
+    <string name="msg_remove_from_favorites" formatted="false">"Remove from favorites"</string>
+    <string name="msg_remove_set" formatted="false">"Remove set?"</string>
+    <string name="msg_rename" formatted="false">"Rename"</string>
+    <string name="msg_rename_folder" formatted="false">"Rename folder"</string>
+    <string name="msg_repeat_workout" formatted="false">"Repeat workout"</string>
+    <string name="msg_replace" formatted="false">"Replace"</string>
+    <string name="msg_reps" formatted="false">"reps"</string>
+    <string name="msg_reps_at" formatted="false">"reps at"</string>
+    <string name="msg_reps_at_rep_a" formatted="false">"Reps at"</string>
+    <string name="msg_reps_only" formatted="false">"Reps Only"</string>
+    <string name="msg_reps_rep" formatted="false">"Reps"</string>
+    <string name="msg_reps_rep_alt" formatted="false">"× reps"</string>
+    <string name="msg_reps_repetitions" formatted="false">"Reps"</string>
+    <string name="msg_reps_reps" formatted="false">"Reps"</string>
+    <string name="msg_rescheduled" formatted="false">"Rescheduled ·"</string>
+    <string name="msg_reset" formatted="false">"Reset"</string>
+    <string name="msg_resistance_band" formatted="false">"Resistance Band"</string>
+    <string name="msg_rest" formatted="false">"Rest"</string>
+    <string name="msg_rest_and_notes" formatted="false">"Rest and notes"</string>
+    <string name="msg_rest_recuperation" formatted="false">"Rest"</string>
+    <string name="msg_rest_repos" formatted="false">"Rest ·"</string>
+    <string name="msg_rest_s" formatted="false">"Rest (s)"</string>
+    <string name="msg_rest_shown_in_the_workout_log_notifications" formatted="false">"Rest shown in the workout log. Notifications are off."</string>
+    <string name="msg_restore_incomplete" formatted="false">"Restore incomplete"</string>
+    <string name="msg_restore_not_found" formatted="false">"Restore not found"</string>
+    <string name="msg_resume" formatted="false">"Resume"</string>
+    <string name="msg_resume_active_workout" formatted="false">"Resume active workout"</string>
+    <string name="msg_resume_rest" formatted="false">"Resume rest"</string>
+    <string name="msg_resume_workout" formatted="false">"Resume Workout"</string>
+    <string name="msg_resuming_schedule" formatted="false">"Resuming schedule"</string>
+    <string name="msg_retry" formatted="false">"Retry"</string>
+    <string name="msg_rpe_010" formatted="false">"RPE (0–10)"</string>
+    <string name="msg_rule_skipped" formatted="false">"Rule skipped ·"</string>
+    <string name="msg_s_r_2f_across_d_matched_days_correlation_onl" formatted="false">"%s · r = %.2f across %d matched days. Correlation only."</string>
+    <string name="msg_save" formatted="false">"Save"</string>
+    <string name="msg_sample_29" formatted="false">Save €1,200</string>
+    <string name="msg_save_template" formatted="false">"Save template"</string>
+    <string name="msg_scheduled" formatted="false">"Scheduled ·"</string>
+    <string name="msg_scheduling_denied" formatted="false">"Scheduling denied"</string>
+    <string name="msg_scheduling_needs_to_resume" formatted="false">"Scheduling needs to resume."</string>
+    <string name="msg_search" formatted="false">"Search"</string>
+    <string name="msg_sec" formatted="false">"Sec."</string>
+    <string name="msg_secondary_muscles" formatted="false">"Secondary muscles"</string>
+    <string name="msg_secondary_muscles_muscles_secondai" formatted="false">"Secondary muscles"</string>
+    <string name="msg_seconds" formatted="false">"Seconds"</string>
+    <string name="msg_select_a_chart_point" formatted="false">"Select a chart point"</string>
+    <string name="msg_sent" formatted="false">"Sent ·"</string>
+    <string name="msg_set" formatted="false">"Set"</string>
+    <string name="msg_set_options" formatted="false">"Set options"</string>
+    <string name="msg_set_serie" formatted="false">"· Set"</string>
+    <string name="msg_set_type" formatted="false">"Set type"</string>
+    <string name="msg_sets" formatted="false">"Sets"</string>
+    <string name="msg_sets_per_hand" formatted="false">"Sets · per hand"</string>
+    <string name="msg_sets_series" formatted="false">"sets"</string>
+    <string name="msg_sets_series_alt" formatted="false">"sets  ·"</string>
+    <string name="msg_settings_parametres" formatted="false">"Settings"</string>
+    <string name="msg_shoulders" formatted="false">"Shoulders"</string>
+    <string name="msg_show_less" formatted="false">"Show less  −"</string>
+    <string name="msg_show_more" formatted="false">"Show more  +"</string>
+    <string name="msg_show_more_afficher_plus" formatted="false">"Show more"</string>
+    <string name="msg_show_more_exercises" formatted="false">"Show more exercises"</string>
+    <string name="msg_show_more_voir_plus" formatted="false">"Show more"</string>
+    <string name="msg_skip" formatted="false">"Skip"</string>
+    <string name="msg_skip_rest" formatted="false">"Skip rest"</string>
+    <string name="msg_sort" formatted="false">"Sort"</string>
+    <string name="msg_sound" formatted="false">"Sound"</string>
+    <string name="msg_standard" formatted="false">"Standard"</string>
+    <string name="msg_start_rest" formatted="false">"Start rest"</string>
+    <string name="msg_start_whenever_you_re_ready" formatted="false">"Start whenever you\'re ready."</string>
+    <string name="msg_start_workout" formatted="false">"Start Workout"</string>
+    <string name="msg_start_workout_demarrer_une_sea" formatted="false">"＋  Start Workout"</string>
+    <string name="msg_start_your_next_set_when_you_re_ready" formatted="false">"Start your next set when you\'re ready."</string>
+    <string name="msg_statistics" formatted="false">"Statistics"</string>
+    <string name="msg_superset_group_e_g_a" formatted="false">"Superset group, e.g. A"</string>
+    <string name="msg_superset_group_name_is_too_long" formatted="false">"Superset group name is too long"</string>
+    <string name="msg_sample_28" formatted="false">Exemple 28</string>
+    <string name="msg_take_a_moment_to_work_toward_your_goal" formatted="false">"Take a moment to work toward your goal."</string>
+    <string name="msg_target" formatted="false">"Target"</string>
+    <string name="msg_template" formatted="false">"Template"</string>
+    <string name="msg_template_name" formatted="false">"Template name"</string>
+    <string name="msg_template_not_found" formatted="false">"Template not found"</string>
+    <string name="msg_template_unavailable" formatted="false">"Template unavailable."</string>
+    <string name="msg_template_updated" formatted="false">"Template updated."</string>
+    <string name="msg_templates" formatted="false">"Templates ("</string>
+    <string name="msg_templates_programmes" formatted="false">"Templates"</string>
+    <string name="msg_test" formatted="false">"Test"</string>
+    <string name="msg_test_in_60s_test_dans_60_s" formatted="false">"Test in 60s"</string>
+    <string name="msg_test_notification_sent" formatted="false">"Test notification sent."</string>
+    <string name="msg_test_scheduled_in_60s" formatted="false">"Test scheduled in 60s."</string>
+    <string name="msg_test_sent" formatted="false">"Test sent"</string>
+    <string name="msg_test_unavailable" formatted="false">"Test unavailable"</string>
+    <string name="msg_test_unavailable_test_indisponibl" formatted="false">"Test unavailable."</string>
+    <string name="msg_this_set_and_its_data_will_be_removed" formatted="false">"This set and its data will be removed."</string>
+    <string name="msg_this_set_changed_reopen_the_workout" formatted="false">"This set changed. Reopen the workout."</string>
+    <string name="msg_this_week" formatted="false">"This week"</string>
+    <string name="msg_this_week_cette_semaine" formatted="false">"This week ·"</string>
+    <string name="msg_this_workout_will_be_removed_from_your_log" formatted="false">"This workout will be removed from your log."</string>
+    <string name="msg_this_year" formatted="false">"This year"</string>
+    <string name="msg_ticket" formatted="false">"Ticket"</string>
+    <string name="msg_time_for_a_workout" formatted="false">"Time for a workout?"</string>
+    <string name="msg_too_many_rows_in_backup" formatted="false">"Too many rows in backup"</string>
+    <string name="msg_total" formatted="false">"Total  ⇄"</string>
+    <string name="msg_total_distance" formatted="false">"Total distance"</string>
+    <string name="msg_total_duration" formatted="false">"Total duration"</string>
+    <string name="msg_total_reps" formatted="false">"Total reps"</string>
+    <string name="msg_total_total" formatted="false">"Total"</string>
+    <string name="msg_total_volume" formatted="false">"Total volume"</string>
+    <string name="msg_totals" formatted="false">"Totals"</string>
+    <string name="msg_tracking" formatted="false">"Tracking"</string>
+    <string name="msg_training_volume" formatted="false">"Training volume ·"</string>
+    <string name="msg_training_volume_external_weight_reps_excludi" formatted="false">"Training volume = external weight × reps, excluding warm-ups.\n\nEstimated 1RM for 2–10 reps (r):\nEpley · weight × (1 + r / 30)\nBrzycki · weight × 36 / (37 − r)"</string>
+    <string name="msg_training_volume_volume_charge" formatted="false">"Training volume"</string>
+    <string name="msg_triceps" formatted="false">"Triceps"</string>
+    <string name="msg_triggered" formatted="false">"Triggered"</string>
+    <string name="msg_try_saying_a_sentence_out_loud" formatted="false">"Try saying a sentence out loud."</string>
+    <string name="msg_sample_32" formatted="false">Exemple 32</string>
+    <string name="msg_type" formatted="false">"Type"</string>
+    <string name="msg_uncheck_completed_sets_before_replacing_this" formatted="false">"Uncheck completed sets before replacing this exercise"</string>
+    <string name="msg_uncheck_set" formatted="false">"Uncheck set"</string>
+    <string name="msg_sample_2" formatted="false">Daily display goal</string>
+    <string name="msg_unexpected_backup_tables" formatted="false">"Unexpected backup tables"</string>
+    <string name="msg_unexpected_columns_in" formatted="false">"Unexpected columns in"</string>
+    <string name="msg_unexpected_value_in" formatted="false">"Unexpected value in"</string>
+    <string name="msg_unit_kg" formatted="false">"Unit · kg"</string>
+    <string name="msg_unit_lb" formatted="false">"Unit · lb"</string>
+    <string name="msg_unknown_rest_command" formatted="false">"Unknown rest command"</string>
+    <string name="msg_update" formatted="false">"Update “"</string>
+    <string name="msg_update_template" formatted="false">"Update template"</string>
+    <string name="msg_use_suggestion" formatted="false">"Use suggestion?"</string>
+    <string name="msg_use_suggestion_utiliser_la_prop" formatted="false">"Use suggestion"</string>
+    <string name="msg_use_yyyy_mm_dd" formatted="false">"Use YYYY-MM-DD"</string>
+    <string name="msg_vibration" formatted="false">"Vibration"</string>
+    <string name="msg_video_unavailable" formatted="false">"Video unavailable"</string>
+    <string name="msg_vol" formatted="false">"Vol."</string>
+    <string name="msg_volume" formatted="false">"Volume"</string>
+    <string name="msg_vs_contre" formatted="false">"vs"</string>
+    <string name="msg_wait_a_moment_before_searching_again" formatted="false">"Wait a moment before searching again."</string>
+    <string name="msg_warm_up" formatted="false">"Warm-up"</string>
+    <string name="msg_weeks_with_workouts_since" formatted="false">"weeks with workouts since"</string>
+    <string name="msg_weight_and_performance" formatted="false">"Weight and performance"</string>
+    <string name="msg_weight_and_reps" formatted="false">"Weight and Reps"</string>
+    <string name="msg_weight_charge" formatted="false">"Weight"</string>
+    <string name="msg_weight_entered" formatted="false">"Weight entered"</string>
+    <string name="msg_weighted_bodyweight" formatted="false">"Weighted Bodyweight"</string>
+    <string name="msg_what_s_one_small_step_you_could_take_today" formatted="false">"What\'s one small step you could take today?"</string>
+    <string name="msg_what_will_you_read_today" formatted="false">"What will you read today?"</string>
+    <string name="msg_workout" formatted="false">"Workout"</string>
+    <string name="msg_workout_complete" formatted="false">"Workout complete"</string>
+    <string name="msg_workout_data_is_incomplete_or_corrupted" formatted="false">"Workout data is incomplete or corrupted"</string>
+    <string name="msg_workout_in_progress" formatted="false">"Workout in progress"</string>
+    <string name="msg_workout_migration_unavailable" formatted="false">"Workout migration unavailable:"</string>
+    <string name="msg_workout_not_found" formatted="false">"Workout not found"</string>
+    <string name="msg_workout_options" formatted="false">"Workout options"</string>
+    <string name="msg_workout_seance_alt" formatted="false">"Workout"</string>
+    <string name="msg_workout_settings" formatted="false">"Workout settings"</string>
+    <string name="msg_workout_unavailable" formatted="false">"Workout unavailable."</string>
+    <string name="msg_workout_unavailable_seance_indisponi" formatted="false">"Workout unavailable"</string>
+    <string name="msg_workouts" formatted="false">"workouts"</string>
+    <string name="msg_workouts_during_the_goal_period" formatted="false">"workouts during the goal period."</string>
+    <string name="msg_workouts_logged_workout_target" formatted="false">"workouts logged. Workout target ·"</string>
+    <string name="msg_workouts_month" formatted="false">"Workouts / month"</string>
+    <string name="msg_workouts_per_year_0_to_disable" formatted="false">"Workouts per year (0 to disable)"</string>
+    <string name="msg_workouts_seances" formatted="false">"Workouts"</string>
+    <string name="msg_workouts_seances_alt" formatted="false">"workouts."</string>
+    <string name="msg_workouts_seances_alt_alt" formatted="false">"workouts  ·"</string>
+    <string name="msg_workouts_this_week" formatted="false">"workouts this week"</string>
+    <string name="msg_workouts_vs" formatted="false">"workouts vs"</string>
+    <string name="msg_workouts_vs_last_period" formatted="false">"workouts vs last period"</string>
+    <string name="msg_workouts_week" formatted="false">"Workouts / week"</string>
+    <string name="msg_write" formatted="false">"Write"</string>
+    <string name="msg_year" formatted="false">"Year"</string>
+    <string name="msg_yes" formatted="false">"Yes"</string>
+    <string name="msg_your_book_is_waiting_ready_for_another_page" formatted="false">"Your book is waiting. Ready for another page?"</string>
+    <string name="msg_your_changes_will_be_lost_les_modification" formatted="false">"Your changes will be lost."</string>
+    <string name="msg_your_sets_will_be_kept" formatted="false">"Your sets will be kept."</string>
+    <string name="msg_your_templates_will_be_kept_outside_the_fold" formatted="false">"Your templates will be kept outside the folder."</string>
+    <string name="msg_your_workout_history_will_be_kept" formatted="false">"Your workout history will be kept."</string>
+    <string name="up_next" formatted="false">"Up next · "</string>
+    <string name="widget_description">Dashboard, goals, habits, workouts or nutrition</string>
+    <string name="widget_title">2027</string>
+    <string name="widget_weight_label">Current weight</string>
+    <string name="widget_empty">0/3 workouts</string>
+    <string name="measurement_range">Measurement out of range</string>
+    <string name="measurement_number">Invalid number</string>
+    <string name="measurement_integer">Enter a whole number</string>
+    <plurals name="sets"><item quantity="one">set</item><item quantity="other">sets</item></plurals>
+    <plurals name="workouts"><item quantity="one">workout</item><item quantity="other">workouts</item></plurals>
+    <plurals name="repetitions"><item quantity="one">rep</item><item quantity="other">reps</item></plurals>
+    <string name="w_year">Annual progress</string>
+    <string name="w_goals">goals reached</string>
+    <string name="w_target">Target</string>
+    <string name="w_weight">Weight</string>
+    <string name="w_screen">Screen time · avg</string>
+    <string name="w_week">This week</string>
+    <string name="w_energy">Energy</string>
+    <string name="w_protein">Protein</string>
+    <string name="w_carbs">Carbs</string>
+    <string name="w_fat">Fat</string>
+    <string name="w_configure">Widget settings</string>
+    <string name="w_dashboard">Dashboard</string>
+    <string name="w_objectives">Goals</string>
+    <string name="w_habits">Habits</string>
+    <string name="w_nutrition">Nutrition</string>
+    <string name="w_featured">Highlight</string>
+    <string name="w_automatic">Automatic</string>
+    <string name="w_main">Main focus</string>
+    <string name="w_theme">Appearance</string>
+    <string name="w_follow">Match app</string>
+    <string name="w_light">Light</string>
+    <string name="w_dark">Dark</string>
+    <string name="w_next">Next milestone</string>
+    <string name="w_complete">Goals reached</string>
+    <string name="w_deadline">Due date</string>
+    <string name="w_goal">Goal</string>
+    <string name="w_template">Template</string>
+    <string name="w_last">Last workout</string>
+    <string name="w_log">Log</string>
+    <string name="w_meal">Log food</string>
+    <string name="w_weigh">Log weight</string>
+    <string name="w_start">Start</string>
+    <string name="w_today">Today</string>
+    <string name="w_mode">Content</string>
+    <string name="w_compact">Compact</string>
+    <string name="w_rich">Detailed</string>
+    <string name="w_density">Layout</string>
+    <string name="w_invalid">Widget unavailable</string>
+    <string name="w_open">Open 2027</string>
+    <string name="w_edit">Edit widget</string>
+    <string name="w_all">View goals</string>
+    <string name="w_templates">Templates</string>
+    <string name="w_track">Tracking</string>
+    <string name="w_weekly">Week</string>
+    <string name="w_day">day</string>
+    <string name="w_add">Add</string>
+    <string name="w_current">Current workout</string>
+    <string name="w_projecta_step_0">Checkpoint</string>
+    <string name="w_projecta_step_1">Checkpoint</string>
+    <string name="w_projecta_step_2">Checkpoint</string>
+    <string name="w_projecta_step_3">Checkpoint</string>
+    <string name="w_projectb_2027_0">Checkpoint</string>
+    <string name="w_projectb_2027_1">Checkpoint</string>
+    <string name="w_projectb_2027_2">Checkpoint</string>
+    <string name="w_projectb_2027_3">Checkpoint</string>
+    <string name="w_projectb_2027_4">Checkpoint</string>
+    <string name="w_projectb_2027_5">Checkpoint</string>
+    <string name="w_projectb_2027_6">Checkpoint</string>
+    <string name="w_projectc_step_0">Checkpoint</string>
+    <string name="w_projectc_step_1">Checkpoint</string>
+    <string name="w_projectc_step_2">Checkpoint</string>
+    <string name="w_projectc_step_3">Checkpoint</string>
+    <string name="w_projectc_step_4">Checkpoint</string>
+    <string name="w_projectc_step_5">Checkpoint</string>
+</resources>

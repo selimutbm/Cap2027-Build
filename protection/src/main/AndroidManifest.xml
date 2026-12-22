@@ -1,0 +1,51 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions"/>
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <queries>
+        <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
+        <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.HOME"/></intent>
+        <intent><action android:name="android.intent.action.DIAL"/></intent>
+        <intent><action android:name="android.settings.SETTINGS"/></intent>
+    </queries>
+    <application>
+        <receiver android:name=".FocusAdminReceiver" android:label="Cap2027"
+            android:description="@string/focus_admin_summary"
+            android:exported="true" android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data android:name="android.app.device_admin" android:resource="@xml/focus_admin"/>
+            <intent-filter><action android:name="android.app.action.DEVICE_ADMIN_ENABLED"/></intent-filter>
+        </receiver>
+        <activity android:theme="@style/ZenTheme" android:name=".LinkCheckActivity" android:label="Check with Cap2027"
+            android:exported="true" android:noHistory="true" android:excludeFromRecents="true">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/plain"/>
+            </intent-filter>
+        </activity>
+        <activity android:name=".SnapLabActivity" android:exported="false"/>
+        <activity android:name=".PauseActivity" android:exported="false"
+            android:taskAffinity="${applicationId}.pause" android:excludeFromRecents="true"
+            android:theme="@style/ZenPause" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|keyboardHidden"/>
+        <activity android:name=".MainActivity" android:exported="false" android:theme="@style/ZenTheme" android:launchMode="singleTop" android:windowSoftInputMode="adjustResize"/>
+        <service android:name=".WatchService" android:foregroundServiceType="specialUse"
+            android:exported="false" android:stopWithTask="false">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-enabled local app focus detection and timed pause. Stops on request. No screen content read."/>
+        </service>
+        <service android:name=".WebVpn" android:permission="android.permission.BIND_VPN_SERVICE"
+            android:foregroundServiceType="specialUse" android:exported="true">
+            <intent-filter><action android:name="android.net.VpnService"/></intent-filter>
+            <meta-data android:name="android.net.VpnService.SUPPORTS_ALWAYS_ON" android:value="false"/>
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User enabled local DNS filtering. Only DNS to the virtual resolver enters this tunnel."/>
+        </service>
+        <service android:name=".RefreshJob" android:permission="android.permission.BIND_JOB_SERVICE"
+            android:exported="true"/>
+    </application>
+</manifest>

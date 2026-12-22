@@ -1,0 +1,33 @@
+name: Android lab
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['app/**','protection/**','engine/**','tests/**','ci/**','*.gradle','gradle.properties','.github/workflows/validate.yml']
+permissions:
+  contents: read
+concurrency:
+  group: lab-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c
+        with:
+          gradle-version: '8.11.1'
+          cache-disabled: true
+          dependency-graph: disabled
+      - name: Unsigned Android build and local tests
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          export JAVA_HOME="$JAVA_HOME_17_X64" PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          bash ci/build.sh
+      - name: Synthetic upgrade, guards and timing on API 35
+        run: bash ci/device.sh
