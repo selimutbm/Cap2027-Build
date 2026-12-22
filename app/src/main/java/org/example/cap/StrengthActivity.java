@@ -149,13 +149,13 @@ public final class StrengthActivity extends Activity {
         if(pages.isEmpty()){finish();return;}
         Page old=pages.pop();
         restoreScroll=old.scroll();
-        display(old.draw());
+        entrance=-1;display(old.draw());
     }
 
     void open(Runnable next) {
         if(page!=null) pages.push(new Page(page,scroll==null?0:scroll.getScrollY()));
         restoreScroll=0;
-        display(next);
+        entrance=1;display(next);
     }
 
     private void display(Runnable next) {
@@ -174,6 +174,7 @@ public final class StrengthActivity extends Activity {
         display(page);
     }
 
+    private int entrance;
     private boolean displayedEnglish;
     void layout(String title) {
         displayedEnglish=Lang.english();
@@ -181,13 +182,20 @@ public final class StrengthActivity extends Activity {
         bar=row();
         bar.setPadding(dp(10),dp(4),dp(16),dp(4));
         bar.addView(button("‹",Lang.s(R.string.msg_back_retour),this::back),new LinearLayout.LayoutParams(dp(44),dp(48)));
-        TextView heading=text(title,34,colors.ink);
+        TextView heading=text(title,32,colors.ink);
         heading.setTypeface(colors.title);
         androidx.core.view.ViewCompat.setAccessibilityHeading(heading,true);
         bar.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
         root.addView(bar);
         scroll=new ScrollView(this);
         scroll.setFillViewport(true);
+        if(entrance!=0 && android.animation.ValueAnimator.areAnimatorsEnabled()){
+            scroll.setTranslationX(dp(30)*entrance);
+            scroll.setAlpha(.38f);
+            scroll.animate().translationX(0).alpha(1).setDuration(245)
+                .setInterpolator(new android.view.animation.PathInterpolator(.2f,.81f,.23f,1.04f)).start();
+        }
+        entrance=0;
         body=column();
         body.setPadding(dp(16),dp(4),dp(16),dp(16));
         scroll.addView(body);
@@ -205,7 +213,7 @@ public final class StrengthActivity extends Activity {
 
     void section(String title,String link,Runnable click){
         LinearLayout row=row();row.setPadding(0,dp(15),0,dp(3));
-        TextView label=text(title,20,colors.ink);label.setTypeface(colors.body,android.graphics.Typeface.BOLD);
+        TextView label=text(title,18,colors.ink);label.setTypeface(colors.body,android.graphics.Typeface.BOLD);
         row.addView(label,new LinearLayout.LayoutParams(0,-2,1));
         Button button=button(link,title,click);button.setTextColor(colors.accent);row.addView(button);body.addView(row);
     }
@@ -213,7 +221,7 @@ public final class StrengthActivity extends Activity {
         LinearLayout row=row(),labels=column();
         row.setMinimumHeight(dp(60));row.setPadding(dp(3),dp(8),dp(3),dp(8));
         row.setBackground(buttonBackground(0));row.setOnClickListener(v->click.run());
-        labels.addView(text(title,17,colors.ink));
+        labels.addView(text(title,16,colors.ink));
         if(!info.isEmpty())labels.addView(text(info,13,colors.muted));
         row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
         if(!end.isEmpty())row.addView(text(end,15,colors.accent));
@@ -254,7 +262,7 @@ public final class StrengthActivity extends Activity {
             section(Lang.s(R.string.msg_workouts_seances),Lang.s(R.string.msg_history_historique_alt),()->open(()->history(null,null)));
             for(Workout w:data.recent())line(body,w.name(),shortDate(w.day())+" · "+((w.ended()-w.started())/60000)+" min",
                     StrengthProgress.volume(w,pounds),()->open(()->workout(w.id())));
-            if(data.recent().isEmpty())body.addView(text(Lang.s(R.string.msg_no_workouts_logged),15,colors.muted));
+
             restoreScroll();
         });
     }
@@ -587,7 +595,7 @@ public final class StrengthActivity extends Activity {
     GradientDrawable shape(int fill,int radius) {GradientDrawable d=new GradientDrawable();d.setColor(fill);d.setCornerRadius(dp(radius));return d;}
     LinearLayout card(LinearLayout parent) {
         LinearLayout box=column();
-        box.setBackground(shape(colors.surface,22));
+        box.setBackground(shape(colors.surface,24));
         box.setPadding(dp(12),dp(8),dp(12),dp(8));
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,dp(6),0,dp(6));
         parent.addView(box,p);return box;
@@ -599,9 +607,21 @@ public final class StrengthActivity extends Activity {
         Button b=new Button(this);
         b.setAllCaps(false);b.setTypeface(colors.body);b.setText(value);b.setTextColor(colors.ink);
         b.setContentDescription(description);b.setMinHeight(dp(48));b.setMinWidth(dp(44));b.setMinimumWidth(dp(44));b.setStateListAnimator(null);
+        android.animation.StateListAnimator press=new android.animation.StateListAnimator();
+        press.addState(new int[]{android.R.attr.state_pressed},scale(b,.955f,85));
+        press.addState(new int[]{},scale(b,1f,230));
+        b.setStateListAnimator(press);
         b.setPadding(dp(8),0,dp(8),0);b.setBackground(buttonBackground(android.graphics.Color.TRANSPARENT));
         if(click!=null)b.setOnClickListener(v -> click.run());else b.setClickable(false);
         return b;
+    }
+    private static android.animation.Animator scale(View view,float to,long duration){
+        android.animation.ObjectAnimator a=android.animation.ObjectAnimator.ofPropertyValuesHolder(view,
+            android.animation.PropertyValuesHolder.ofFloat(View.SCALE_X,to),
+            android.animation.PropertyValuesHolder.ofFloat(View.SCALE_Y,to));
+        a.setDuration(duration);
+        a.setInterpolator(new android.view.animation.PathInterpolator(.2f,.78f,.22f,1.12f));
+        return a;
     }
     Button action(LinearLayout list,String title,boolean primary,Runnable click) {
         Button b=button(title,title,click);
@@ -612,13 +632,15 @@ public final class StrengthActivity extends Activity {
     }
     android.graphics.drawable.Drawable buttonBackground(int fill){
         return new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(
-                (colors.ink&0xffffff)|0x20000000),shape(fill,12),null);
+                (colors.ink&0xffffff)|0x20000000),shape(fill,18),null);
     }
     EditText field(String hint,String value) {
         EditText e=new EditText(this);
         e.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(4096)});
         e.setTypeface(colors.body);e.setTextColor(colors.ink);e.setHintTextColor(colors.muted);
         e.setTextSize(16);e.setHint(hint);e.setText(value);e.setMinHeight(dp(48));
+        e.setBackground(shape(colors.background,14));
+        e.setPadding(dp(12),dp(10),dp(12),dp(10));
         e.setId(View.generateViewId());
         return e;
     }
@@ -648,8 +670,9 @@ public final class StrengthActivity extends Activity {
         });
     }
     void confirm(String title,String info,Runnable action) {
-        new AlertDialog.Builder(this).setTitle(title).setMessage(info).setNegativeButton(Lang.s(R.string.msg_cancel),null)
+        AlertDialog confirm=new AlertDialog.Builder(this).setTitle(title).setMessage(info).setNegativeButton(Lang.s(R.string.msg_cancel),null)
                 .setPositiveButton(Lang.s(R.string.msg_confirm),(d,w) -> action.run()).show();
+        styleDialog(confirm);
     }
     void dialog(String title,View form,Runnable save) {
         ScrollView content=new ScrollView(this);content.addView(form);
@@ -659,6 +682,19 @@ public final class StrengthActivity extends Activity {
             try{save.run();dialog.dismiss();}catch(RuntimeException failure){message(failure.getMessage());}
         }));
         dialog.show();
+        styleDialog(dialog);
+    }
+    private void styleDialog(AlertDialog dialog){
+        if(dialog.getWindow()!=null){
+            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.InsetDrawable(shape(colors.surface,26),dp(12)));
+        }
+        for(int id:new int[]{AlertDialog.BUTTON_POSITIVE,AlertDialog.BUTTON_NEGATIVE}){
+            Button b=dialog.getButton(id);
+            if(b!=null){
+                b.setAllCaps(false);b.setTypeface(colors.body,android.graphics.Typeface.BOLD);
+                b.setTextColor(id==AlertDialog.BUTTON_POSITIVE?colors.accent:colors.muted);
+            }
+        }
     }
     void message(String text) {Toast.makeText(this,text==null?Lang.s(R.string.msg_action_unavailable):Lang.label(text),Toast.LENGTH_SHORT).show();}
 

@@ -75,7 +75,7 @@ public class MainActivity extends Activity {
     }
     private void colors(String mode){
         boolean day=light(mode);
-        int bg=day?0xfff6f5ef:0xff101512;
+        int bg=day?0xfff4f6f1:0xff101915;
         setTheme(day?android.R.style.Theme_Material_Light_NoActionBar:android.R.style.Theme_Material_NoActionBar);
         android.view.View decor=getWindow().getDecorView();
         int flags=android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
@@ -112,7 +112,7 @@ public class MainActivity extends Activity {
         launchAnimation=bundle==null;
         ReminderReceiver.channel(this);
         pendingDestination=getIntent().getStringExtra(ReminderReceiver.DEST);
-        final int background = light(mode)?0xfff6f5ef:0xff101512;
+        final int background = light(mode)?0xfff4f6f1:0xff101915;
         getWindow().setStatusBarColor(background);
         getWindow().setNavigationBarColor(background);
         frame = new FrameLayout(this);

@@ -9,12 +9,21 @@ function pathFor(cx,cy,r,start,end) {
     return 'M'+point(start)+' A'+r+' '+r+' 0 '+(end-start>180?1:0)+' 1 '+point(end);
 }
 function gauge() {
-    let ticks='';
-    for(let i=0;i<=30;i++){
-        const a=(145+i*250/30)*Math.PI/180,inner=i%5?45.5:41.5;
-        ticks+='<line x1="'+f(70+49*Math.cos(a))+'" y1="'+f(66+49*Math.sin(a))+'" x2="'+f(70+inner*Math.cos(a))+'" y2="'+f(66+inner*Math.sin(a))+'" stroke="'+(i%5?'var(--line)':'var(--sage)')+'"/>';
-    }
-    return '<svg class="gauge" aria-hidden="true" viewBox="0 0 140 115"><g fill="none" stroke-width="6" stroke-linecap="round"><path stroke="var(--line)" d="'+pathFor(70,66,56,145,395)+'"/><path data-arc="" pathLength="100" stroke-dasharray="0 100" opacity="0" stroke="var(--accent)" d="'+pathFor(70,66,56,145,395)+'"/></g>'+ticks+'<g class="gauge-hand" style="transform:rotate(145deg)"><path d="M64 66h42" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round"/></g><circle cx="70" cy="66" r="3.8" fill="var(--accent)"/><circle cx="70" cy="66" r="1.6" fill="var(--dark)"/><g fill="var(--sub)" font-size="9" text-anchor="middle"><text x="25" y="108">0</text><text x="115" y="108">100</text></g></svg>';
+    // Layered horizon. The path length follows the annual score.
+    return `<svg class="horizon" viewBox="0 0 360 172" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <defs><linearGradient id="sky" x2="0.94" y2=".3"><stop stop-color="#132f2a"/><stop offset=".51" stop-color="#22483d"/><stop offset="1" stop-color="#699280"/></linearGradient>
+      <radialGradient id="light"><stop stop-color="#f8eeac" stop-opacity=".42"/><stop offset="1" stop-color="#e2ecbb" stop-opacity="0"/></radialGradient></defs>
+      <path fill="url(#sky)" d="M0 0H360V172H0Z"/>
+      <g class="dawn"><circle cx="285" cy="63" r="95" fill="url(#light)"/><circle cx="285" cy="63" r="24" fill="#f3f0c2"/></g>
+      <path fill="#9bb39a" d="M130 138Q190 74 220 84T280 79T360 46V172H130Z"/>
+      <path fill="#688f76" d="M160 112C220 72 256 120 316 73L360 54V172H160Z"/>
+      <path fill="#426d5c" d="M90 128C164 97 202 82 255 98S320 99 360 79V172H90Z"/>
+      <path fill="#2b574b" d="M0 90C100 65 150 138 240 120S320 92 360 98V172H0Z"/>
+      <path fill="#193e36" d="M0 94Q60 90 125 123T245 138Q310 128 360 106V172H0Z"/>
+      <path fill="#112f2b" d="M0 147Q104 99 230 142T360 129V172H0Z"/>
+      <path fill="url(#veil)" d="M0 0H360V172H0Z"/>
+      <defs><linearGradient id="veil"><stop stop-color="#132f2a"/><stop offset=".38" stop-color="#132f2a" stop-opacity=".84"/><stop offset=".75" stop-color="#132f2a" stop-opacity="0"/></linearGradient></defs>
+    </svg>`;
 }
 function weightSeries(rows) {
     const source=sorted(rows);let left=0,sum=0;

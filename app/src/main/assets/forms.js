@@ -29,7 +29,7 @@ function movementForm(s,id){
 function detail(s,id) {
     const g=V.goal(s,id);if(!g)return head(I18n.t('msg_goal_not_found'))+button(I18n.t('msg_close'),'close');
     const steps=g.kind==='steps',p=M.progress(s,g);
-    const header=head(I18n.goal(g).title,steps?I18n.t('msg_milestone_goal'):g.kind==='count'?I18n.t('msg_target_goal'):I18n.t('msg_goal'),V.icons[g.id]||'goals')+
+    const header=head(I18n.goal(g).title)+
         `<p class="meta">${E([I18n.goal(g).sub,g.deadline?`${I18n.t('msg_due')} `+V.dateLong(g.deadline)+' '+g.deadline.slice(0,4):''].filter(Boolean).join(' · '))}</p>`;
     const progress=`<div class="sheet-progress ${M.reached(s,g)?'is-complete':''}"><div class="between"><span class="small">${steps?I18n.t('msg_completed_milestones'):I18n.t('msg_progress_progression')}</span><b class="accent">${steps?M.doneSteps(s,g)+` ${I18n.t('msg_of')} `+g.milestones.length:(g.kind==='savings'?M.fmt(M.savingsPercent(s,g)):p)+' %'}</b>${round('chart',I18n.t('msg_analysis_short'),'goal-analysis',id,true)}</div>${steps?V.stepsRail(g,s):V.rail(p)}</div>`;
     let body='';
@@ -78,15 +78,15 @@ function content(s,u,sh,archives) {
         case 'movement':return movementForm(s,sh.id);
         case 'detail':return detail(s,sh.id);
         case 'edit':return editor(sh.draft,sh.existing);
-        case 'confirm':return head(sh.title)+`<p>${E(sh.copy)}</p><div class="form-actions">${button(sh.cancel||I18n.t('msg_cancel'),'cancel-confirm')}${button(sh.accept||I18n.t('msg_confirm'),'confirm','','danger')}</div>`;
+        case 'confirm':return head(sh.title)+`<p>${E(sh.copy)}</p><div class="form-actions decision">${button(sh.cancel||I18n.t('msg_cancel'),'cancel-confirm')}${button(sh.accept||I18n.t('msg_confirm'),'confirm','','danger')}</div>`;
         case 'weigh':{
             const row=s.weight.find(r=>r.date===sh.id),date=row?.date||M.today();
-            return head(row?I18n.t('msg_edit_weigh_in'):I18n.t('msg_log_weight'),I18n.t('msg_weight'),'scale')+form('weigh',field(I18n.t('msg_date'),'date','date',date,'required')+field(I18n.t('msg_weight_in_kilograms'),'value','number',row?.value??'','min="30" max="250" step="0.1" inputmode="decimal" required'),I18n.t('msg_save_weight'))+(row?button(I18n.t('msg_delete_weigh_in'),'delete-weight',row.date,'danger','trash'):'');
+            return head(row?I18n.t('msg_edit_weigh_in'):I18n.t('msg_log_weight'))+form('weigh',field(I18n.t('msg_date'),'date','date',date,'required')+field(I18n.t('msg_weight_in_kilograms'),'value','number',row?.value??'','min="30" max="250" step="0.1" inputmode="decimal" required'),I18n.t('msg_save_weight'))+(row?button(I18n.t('msg_delete_weigh_in'),'delete-weight',row.date,'danger','trash'):'');
         }
         case 'pick-habit':return head(I18n.t('msg_choose_a_habit'))+'<div class="stack">'+M.habitDefs.map(h=>button(h.title,'choose-habit',h.id,'secondary',V.icons[h.id])).join('')+'</div>';
         case 'activity':return head(h.title,V.cap(V.weekday(u.habitDay)),V.icons[h.id])+form('activity',field(I18n.t('msg_activity_count_0_to_remove'),'count','number',M.manualDaily(s,h.id,u.habitDay),'min="0" max="99" step="1" required'),I18n.t('msg_save'));
         case 'habit-target':{
-            const def=M.habitDefs.find(x=>x.id===sh.id);return head(def.title,I18n.t('msg_weekly_target'))+form('habit-target',field(I18n.t('msg_target_per_week'),'count','number',s.habitTargets[def.id]||def.target,'min="1" max="99" step="1" required')+`<p class="small">${I18n.t('msg_you_can_go_over_this_target')}</p>`,I18n.t('msg_save'));
+            const def=M.habitDefs.find(x=>x.id===sh.id);return head(def.title,I18n.t('msg_weekly_target'))+form('habit-target',field(I18n.t('msg_target_per_week'),'count','number',s.habitTargets[def.id]||def.target,'min="1" max="99" step="1" required'),I18n.t('msg_save'));
         }
         case 'source':{
             const d=u.weekDay,day=s.usageDays[d],isDay=u.page==='screen'&&!!d;
@@ -118,8 +118,8 @@ function content(s,u,sh,archives) {
         case 'cal-date':return head(I18n.t('msg_choose_a_month'),I18n.t('msg_habits'))+form('cal-date',field(I18n.t('msg_month'),'month','month',u.habitMonth,'required'),I18n.t('msg_show_calendar'));
         case 'report-date':return head(I18n.t('msg_choose_a_month'),I18n.t('msg_monthly_review'))+form('report-date',field(I18n.t('msg_month'),'month','month',u.report,'required'),I18n.t('msg_show_review'));
         case 'sm-info':return head(I18n.t('msg_data_sources'))+'<p>'+E(sh.id)+'</p>';
-        case 'sm-log':return head(I18n.en?'Attempts':'Tentatives')+Smart.attempts(Smart.context(s,u),'',true);
-        case 'sm-app':return head(M.appLabel(sh.id,s),I18n.t('msg_screen_time'))+Smart.detail(s,u,sh);
+        case 'sm-log':return head(I18n.en?'Attempts':'Tentatives')+Smart.attempts(Smart.context(s,u),sh.id||'',true);
+        case 'sm-app':return head(M.appLabel(sh.id,s))+Smart.detail(s,u,sh);
         case 'sm-group':{
             const r=u.smart?.rules.find(x=>x.id===sh.id);
             return head(r?Smart.title(s,r):'—',I18n.t('msg_screen_time'))+Smart.detail(s,u,sh);

@@ -15,14 +15,14 @@ final class CapTheme {
 
     CapTheme(Context context) {
         light = isLight(context,preference(context));
-        background = color("#f6f5ef", "#101512");
-        surface = color("#fffdf8", "#1a221d");
-        ink = color("#202b22", "#f4f3e9");
-        muted = color("#536154", "#9daa9e");
-        accent = color("#455e29", "#dbed9c");
+        background = color("#f4f6f1", "#101915");
+        surface = color("#ffffff", "#19251f");
+        ink = color("#152c24", "#f2f5ee");
+        muted = color("#53695d", "#a3b6aa");
+        accent = color("#216045", "#c6e7ad");
         onAccent = color("#ffffff", "#18231b");
-        tint = color("#dce6cc", "#32422a");
-        line = color("#bdc5b8", "#354139");
+        tint = color("#dceddb", "#2a4336");
+        line = color("#dce4dc", "#304039");
         danger = color("#97402e", "#f3aa92");
         body = Typeface.DEFAULT;
         title = Typeface.DEFAULT;

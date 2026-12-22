@@ -1,7 +1,7 @@
 /* Only the handle owns vertical sheet drags. Horizontally scrollable charts
    retain their native scrolling, including WebView momentum and tap cancellation. */
 const CapGestures=(()=>{
-function install({stage,dialog,ui,prepare,commit,position,rest,reduced}){
+function install({stage,dialog,ui,section,prepare,commit,position,rest,reduced}){
  const topics=['weight','habits','screen','month'];
  const track=stage.querySelector('#pager-track'),sections=document.querySelector('#sections');
  const panels=new Map();
@@ -21,7 +21,7 @@ function install({stage,dialog,ui,prepare,commit,position,rest,reduced}){
    if(page?.cursor)page.cursor.style.transform='translateX('+page.index*100+'%)';
    for(const panel of panels.values())if(panel.el.classList.contains('neighbor'))panel.el.remove();
    if(page)queueMicrotask(rest);
-   page=null;track.style.transform='';stage.style.minHeight='';stage.classList.remove('paging');sections.classList.remove('paging');
+   page=null;track.style.opacity='';track.style.transform='';stage.style.minHeight='';stage.classList.remove('paging');sections.classList.remove('paging');
  }
  function invalidate(){
    reset();cancelWarm();panels.clear();
@@ -35,6 +35,11 @@ function install({stage,dialog,ui,prepare,commit,position,rest,reduced}){
  }
  function paint(){
    frame=0;if(!page)return;
+   if(page.inDetail){
+      track.style.transform=transform(page.offset);
+      track.style.opacity=String(1-Math.max(0,page.offset/page.width)*.8);
+      return;
+   }
    track.style.transform=transform(page.offset);
    page.cursor.style.transform='translateX('+((page.index-page.offset/page.width)*100)+'%)';
  }
@@ -44,7 +49,7 @@ function install({stage,dialog,ui,prepare,commit,position,rest,reduced}){
    const index=topics.indexOf(ui.page);
    if(page||index<0||dialog.open||e.clientX<25||e.clientX>innerWidth-25||
      e.target.closest('.date-pager,.week-chart,#weight-plot,input,textarea,select,[contenteditable],.segments'))return;
-   page={id:e.pointerId,x:e.clientX,y:e.clientY,index,width:track.clientWidth,offset:0,
+   page={inDetail:ui.page==='screen'&&ui.smTab&&ui.smTab!=='overview',id:e.pointerId,x:e.clientX,y:e.clientY,index,width:track.clientWidth,offset:0,
          lastX:e.clientX,lastTime:e.timeStamp,velocity:0,cursor:sections.querySelector('.tab-cursor')};
  });
  function mount(index){
@@ -53,6 +58,7 @@ function install({stage,dialog,ui,prepare,commit,position,rest,reduced}){
    // Only horizontal drags need neighbors. At the bottom, minHeight plus
    // the wrap padding otherwise creates transient extra vertical scroll.
    for(const step of [-1,1]){
+     if(page.inDetail)continue;
      const dest=topics[index+step];if(!dest)continue;
      const p=panelFor(dest);p.el.style.left=(100*step)+'%';p.el.style.top=position(dest)+'px';
      track.append(p.el);
@@ -72,7 +78,7 @@ function install({stage,dialog,ui,prepare,commit,position,rest,reduced}){
      page.velocity=.35*page.velocity+.65*velocity;page.lastX=e.clientX;page.lastTime=e.timeStamp;
    }
    const bounded=Math.max(-page.width,Math.min(page.width,dx));
-   page.offset=topics[page.index-Math.sign(dx)]?bounded:bounded*.14;
+   page.offset=page.inDetail?(bounded>0?bounded*.72:bounded*.10):topics[page.index-Math.sign(dx)]?bounded:bounded*.14;
    if(!frame)frame=requestAnimationFrame(paint);
  });
  function settle(e){
@@ -82,6 +88,14 @@ function install({stage,dialog,ui,prepare,commit,position,rest,reduced}){
    const {width,index,offset,cursor}=page,dir=Math.sign(offset),dest=topics[index-dir];
    const speed=e.timeStamp-page.lastTime>100?0:page.velocity*dir;
    const advance=e.type==='pointerup'&&dest&&(Math.abs(offset)>width*.30||Math.abs(offset)>25&&speed>.48);
+   if(page.inDetail){
+     const leave=e.type==='pointerup'&&(offset>width*.21||offset>20&&dir>0&&speed>.48);
+     page.id=null;blockClick=true;
+     animation=track.animate([{transform:transform(offset),opacity:track.style.opacity},{transform:transform(leave?width:0),opacity:leave?0:1}],
+       {duration:reduced()?0:leave?160:210,easing:'cubic-bezier(.2,.76,.22,1)'});
+     animation.onfinish=()=>{reset();if(leave)section('overview');};
+     return;
+   }
    const end=advance?dir*width:0;
    blockClick=true;page.id=null;
    const duration=reduced()?0:Math.max(95,Math.min(230,Math.abs(end-offset)/Math.max(1.5,speed)));
@@ -117,15 +131,15 @@ function sheetMotion(dialog,shade,back,reduced){
  function move(from,to,opacity,duration,done){
    stop();place(to,opacity);
    if(reduced()||duration===0){done?.();return;}
-   const timing={duration,easing:'cubic-bezier(.22,.67,.26,1)'};
+   const timing={duration,easing:to===0?'cubic-bezier(.19,.85,.23,1.035)':'cubic-bezier(.4,0,.7,.5)'};
    slide=dialog.animate([{transform:transform(from.y)},{transform:transform(to)}],timing);
    fade=shade.animate([{opacity:from.opacity},{opacity}],timing);
    slide.onfinish=()=>{stop();done?.();};
  }
  function show(fresh){
-   const from=fresh?{y:20,opacity:0}:sample();
+   const from=fresh?{y:dialog.offsetHeight+12,opacity:0}:sample();
    closing=false;drag=null;shade.hidden=false;
-   if(fresh||from.y>0||slide)move(from,0,1,190);
+   if(fresh||from.y>0||slide)move(from,0,1,fresh?305:235);
    else place(0,1);
  }
  function close(immediate,finish){
@@ -145,7 +159,7 @@ function sheetMotion(dialog,shade,back,reduced){
    if(drag?.id!==e.pointerId)return;
    const dy=e.clientY-drag.start;drag.dy=dy;
    if(Math.abs(dy)>6)suppressTap=true;
-   const y=Math.max(0,drag.from.y+dy);
+   const y=drag.from.y+dy<0?Math.max(-12,(drag.from.y+dy)*.12):drag.from.y+dy;
    place(y,Math.min(1,Math.max(0,drag.from.opacity-(y-drag.from.y)/drag.height)));
  });
  function release(e){
@@ -153,7 +167,7 @@ function sheetMotion(dialog,shade,back,reduced){
    const {dy,height,time}=drag;drag=null;
    if(e.type==='pointerup'&&(dy>Math.min(145,height*.35)||dy>44&&dy/Math.max(1,e.timeStamp-time)>.55)){
      suppressTap=true;back();
-   }else if(suppressTap||sample().y>0){move(sample(),0,1,170);}
+   }else if(suppressTap||sample().y!==0){move(sample(),0,1,170);}
  }
  handle.addEventListener('pointerup',release);handle.addEventListener('pointercancel',release);
  handle.addEventListener('click',e=>{
@@ -162,5 +176,44 @@ function sheetMotion(dialog,shade,back,reduced){
  });
  return {show,close};
 }
-return {install,sheetMotion};
+// The dock tracks a horizontal drag without navigating while the finger is down.
+function scrub(nav,reduced){
+ let drag=null,cancelClick=false;
+ function reset(){
+    for(const el of nav.querySelectorAll('.peek'))el.classList.remove('peek');
+    nav.classList.remove('scrubbing');
+    nav.style.removeProperty('--dx');drag=null;
+ }
+ nav.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary||e.button!==0)return;
+    reset();cancelClick=false;
+    const start=e.target.closest('button');
+    if(!start)return;
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,items:[...nav.querySelectorAll('button')].map(btn=>({btn,box:btn.getBoundingClientRect()}))};
+ });
+ nav.addEventListener('pointermove',e=>{
+    if(drag?.id!==e.pointerId)return;
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(!drag.active&&Math.abs(dx)<9)return;
+    if(Math.abs(dy)>58){cancelClick=true;reset();return;}
+    if(!drag.active){nav.setPointerCapture(e.pointerId);drag.active=true;nav.classList.add('scrubbing');}
+    const hit=drag.items.find(({box})=>e.clientX>=box.left&&e.clientX<box.right);
+    if(hit!==drag.hit){
+       drag.hit?.btn.classList.remove('peek');drag.hit=hit;
+       hit?.btn.classList.add('peek');
+    }
+    const selected=drag.items.find(item=>item.btn.hasAttribute('aria-current'));
+    if(selected&&hit&&!reduced())nav.style.setProperty('--dx',(hit.box.left-selected.box.left)+'px');
+ });
+ function finish(e){
+    if(drag?.id!==e.pointerId)return;
+    const button=drag.active&&drag.hit?.btn;cancelClick=!!drag.active;reset();
+    if(button&&e.type==='pointerup'&&button.isConnected)button.click();
+ }
+ nav.addEventListener('pointerup',finish);
+ nav.addEventListener('pointercancel',finish);
+ nav.addEventListener('lostpointercapture',finish);
+ nav.addEventListener('click',e=>{if(cancelClick&&e.detail){cancelClick=false;e.stopImmediatePropagation();e.preventDefault();}},true);
+}
+return {install,sheetMotion,scrub};
 })();

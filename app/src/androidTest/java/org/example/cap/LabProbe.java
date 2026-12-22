@@ -54,7 +54,32 @@ public final class LabProbe extends Instrumentation {
         SystemClock.sleep(800);
         for(String tab:new String[]{"limits","web"}){
             evaluate(w,"document.querySelector('[data-act=sm-tab][data-id="+tab+"]').click()");
-            capture(c,w,tab,"!!document.querySelector('[data-act=sm-tab][data-id="+tab+"][aria-pressed=true]') && !!document.querySelector('[data-smart] [data-act=sm-native]')");
+            capture(c,w,tab,"!!document.querySelector('.sm-tabs [data-id=overview]') && !!document.querySelector('[data-smart] [data-act=sm-native]')");
+            evaluate(w,"window.capBack()");
+            SystemClock.sleep(350);
+        }
+        for(String id:new String[]{"habits","month","nutrition","goals","home","settings"}){
+            evaluate(w,"document.querySelector('[data-act=go][data-id="+id+"]').click()");
+            capture(c,w,id,"!!document.querySelector('#view[data-page="+id+"]')");
+        }
+        evaluate(w,"document.querySelector('[data-act=reset]').click()");
+        capture(c,w,"decision","!!document.querySelector('dialog[open] [data-act=cancel-confirm]')");
+        evaluate(w,"document.querySelector('[data-act=cancel-confirm]').click()");
+        SystemClock.sleep(500);
+        evaluate(w,"document.querySelector('[data-act=theme][data-id=dark]').click(); window.capBack()");
+        capture(c,w,"night","!!document.querySelector('html[data-theme=dark] #view[data-page=home] .hero')");
+        for(String name:new String[]{"strength","apps","strict","webFilters"}){
+            Intent route=name.equals("strength")?new Intent(c,StrengthActivity.class):
+                    new Intent(c,org.example.focus.MainActivity.class).putExtra("page",name.equals("webFilters")?"web":name).putExtra("dark",true);
+            Activity screen=startActivitySync(route.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            SystemClock.sleep(1300);
+            android.graphics.Bitmap image=getUiAutomation().takeScreenshot();
+            try(java.io.OutputStream stream=c.openFileOutput(name+".png",0)){
+                AlphaProbe.require(image.compress(android.graphics.Bitmap.CompressFormat.PNG,95,stream),"image");
+            }
+            image.recycle();
+            runOnMainSync(screen::finish);
+            SystemClock.sleep(500);
         }
     }
     public void onCreate(Bundle b) {super.onCreate(b); phase=b.getString("phase"); start();}

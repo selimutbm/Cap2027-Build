@@ -36,20 +36,22 @@ function goalIcon(g) {
     return icon(icons[g.id]||({weight:'scale',screen:'phone',count:'calbars',steps:'goals'}[g.kind]));
 }
 function home(s) {
-    const now=M.today(),week=M.weekFor(now),weight=M.latest(s.weight),days=M.screenDays(s);
+    const now=M.today(),weight=M.latest(s.weight),days=M.screenDays(s);
     const scores=s.goals.map(g=>M.progress(s,g)),pct=scores.length?Math.round(scores.reduce((a,b)=>a+b,0)/scores.length):0,done=s.goals.filter(g=>M.reached(s,g)).length;
     const rows=M.habitDefs.map(h=>`<div class="activity-row ${M.weekly(s,h.id,now)>=(s.habitTargets[h.id]||h.target)?'is-complete':''}">
         <button class="activity-name" ${attr(h.id==='gym'&&window.AndroidBridge?.openStrength?'open-strength':'habit-view',h.id)}>${icon(icons[h.id])}${E(h.title)}<span class="habit-check">${icon('check')}</span></button>
         <span class="count" data-count-for="${h.id}">${M.weekly(s,h.id,now)} / ${s.habitTargets[h.id]||h.target}</span>
         ${round('minus',`${I18n.t('msg_remove_activity_from')} `+h.title,'habit-minus',h.id)}${round('plus',`${I18n.t('msg_add_activity_to')} `+h.title,'habit-plus',h.id)}
     </div>`).join('');
-    return `<div class="intro"><p class="kicker">${weekday(now)}</p><h1>${I18n.t('msg_today')}</h1></div>
-    <button class="hero" data-annual="${pct}" aria-label="${I18n.t('msg_annual_progress')} ${pct} %" ${attr('go','goals')}><span class="hero-main"><span><span class="hero-caption">${I18n.t('msg_annual_progress_progression_annu')}</span><strong class="hero-value"><span data-number>0</span><small>%</small></strong></span>${C.gauge()}</span>
-    <span class="hero-foot">${I18n.count('goals_reached',done,scores.length)} ${icon('right')}</span></button>
+    return `<button class="hero" data-annual="${pct}" aria-label="${I18n.t('msg_annual_progress')} ${pct} %" ${attr('go','goals')}>
+      ${C.gauge()}<span class="hero-caption">${I18n.t('msg_annual_progress_progression_annu')}</span>
+      <strong class="hero-value"><span data-number>0</span><small>%</small></strong>
+      <span class="hero-foot">${I18n.count('goals_reached',done,scores.length)}${icon('right')}</span>
+      <span class="hero-track"><i data-arc></i></span></button>
     <div class="pair home-metrics">
     <button class="metric" ${attr('weigh')} aria-label="${I18n.t('msg_log_weight')}"><span class="row">${icon('scale')}${I18n.t('msg_latest_weight')}</span><strong>${weightText(weight)}${weight==null?'':' <small>kg</small>'}</strong><span class="link" aria-hidden="true">${icon('plus')}</span></button>
-    <button class="metric" ${attr('go','screen')}><span class="row">${icon('phone')}${I18n.t('msg_screen_time')}</span><strong>${M.fmtH(M.mean(days))}</strong><span class="small">${I18n.count('full_days',days.length)} ›</span></button></div>
-    ${sectionHead(I18n.t('msg_this_week'),link(M.dateLabel(week)+' – '+M.dateLabel(M.plusDays(week,6)),'go','habits'))}${rows}
+    <button class="metric" ${attr('go','screen')}><span class="row">${icon('phone')}${I18n.t('msg_screen_time')}</span><strong>${M.fmtH(M.mean(days))}</strong><span class="metric-note">${days.length?I18n.count('full_days',days.length):""}</span></button></div>
+    ${sectionHead(I18n.t('msg_this_week'),round('calendar',I18n.t('msg_habits'),'go','habits',true))}<div class="grouped">${rows}</div>
     `;
 }
 function summary(s,g){
@@ -72,9 +74,9 @@ function goalRow(s,g) {
 function goals(s,filter){
     const items=s.goals.filter(g=>filter===I18n.base('msg_all')||M.status(s,g)===filter);
     const groups=[[I18n.t('msg_measurements'),['weight','screen','savings']],[I18n.t('msg_milestones_jalons'),['steps']],[I18n.t('msg_counters'),['count']]];
-    return `<div class="intro"><div class="title-row"><h1>${I18n.t('msg_goals')}</h1>${button(I18n.t('msg_add'),'new-goal','','secondary','plus')}</div></div>
+    return `<div class="intro"><div class="title-row"><h1>${I18n.t('msg_goals')}</h1>${round('plus',I18n.t('msg_add'),'new-goal')}</div></div>
     ${segment([I18n.base('msg_all'),I18n.base('msg_in_progress'),I18n.base('msg_upcoming_a_venir'),I18n.base('msg_completed_atteints')].map(x=>[x,I18n.label(x)]),filter,'filter',I18n.t('msg_goal_status'))}
-    ${groups.map(([name,kinds])=>{const rows=items.filter(g=>kinds.includes(g.kind));return rows.length?`<p class="kicker group-title">${name}</p>${rows.map(g=>goalRow(s,g)).join('')}`:'';}).join('')}
+    ${groups.map(([name,kinds])=>{const rows=items.filter(g=>kinds.includes(g.kind));return rows.length?`<p class="kicker group-title">${name}</p><div class="grouped">${rows.map(g=>goalRow(s,g)).join('')}</div>`:'';}).join('')}
     ${items.length?'':empty(I18n.t('msg_no_goals_here'),filter===I18n.base('msg_all')?I18n.t('msg_create_your_first_goal_to_get_started'):I18n.t('msg_no_goals_with_this_status'),filter===I18n.base('msg_all')?button(I18n.t('msg_create_goal'),'new-goal'):link(I18n.t('msg_show_all_goals'),'filter',I18n.base('msg_all')))}`;
 }
 function weightPanel(graph,reveal=false){
@@ -91,10 +93,10 @@ function weight(s,u,graph,reveal){
     const avg=M.weightAvg(s,now),growth=M.trend(s,now);
     const periods=[['7',I18n.t('msg_7d')],['30',I18n.t('msg_30d')],['90',I18n.t('msg_90d')],['goal',I18n.t('msg_deadline')]];
     const intro=`<div class="title-row"><h1>${I18n.t('msg_weight')}</h1>${button(I18n.t('msg_weigh_in_pesee'),'weigh','','secondary','plus')}</div>`;
-    if(!current)return intro+empty(I18n.t('msg_your_first_weigh_in'),I18n.t('msg_log_your_weight_to_start_tracking'),button(I18n.t('msg_log_first_weigh_in'),'weigh'));
+    if(!current)return empty(I18n.t('msg_your_first_weigh_in'),I18n.t('msg_log_your_weight_to_start_tracking'),button(I18n.t('msg_log_first_weigh_in'),'weigh'));
     const list=`<div class="between weight-actions">${link(I18n.t('msg_history_short'),'weight-log','','clock')}${g?link(I18n.t('msg_analysis_short'),'goal-analysis',g.id,'chart'):''}</div>`;
     const delta=target-Number(current.value);
-    return `${intro}<div class="between reading-head"><div><div class="big">${weightText(current.value)}<span class="unit">kg</span></div><span class="meta">${I18n.t('msg_latest_weight_derniere_pesee')} ${dateLong(current.date)}</span></div><div class="target"><b>${weightText(Math.abs(delta))} kg</b><span class="meta">${delta<0?I18n.t('msg_above_target'):I18n.t('msg_to_target')}</span></div></div>
+    return `${intro}<div class="between reading-head"><div><div class="big">${weightText(current.value)}<span class="unit">kg</span></div><span class="meta">${dateLong(current.date)}</span></div><div class="target"><b>${weightText(Math.abs(delta))} kg</b><span class="meta">${delta<0?I18n.t('msg_above_target'):I18n.t('msg_to_target')}</span></div></div>
        ${segment(periods,u.period,'period',I18n.t('msg_weight_range'))}<div class="weight-panel"><div data-weight-chart>${weightPanel(graph,reveal)}</div></div>
        <div class="pair values"><div><span class="meta">${I18n.t('msg_7_day_average_moyenne_7_jours')}</span><strong>${avg==null?'—':weightText(avg)+' kg'}</strong></div><div><span class="meta">${I18n.t('msg_weekly_change')}</span><strong>${growth==null?'—':(growth>=.05?'+':'')+weightText(Math.abs(growth)<.05?0:growth)+' kg'}</strong></div></div>${list}`;
 }
@@ -112,7 +114,7 @@ function calendar(s,u){
 }
 function habits(s,u){
     const h=M.habitDefs.find(x=>x.id===u.habit),cal=calendar(s,u);
-    return `<div class="title-row"><h1>${I18n.t('msg_habits')}</h1></div><button class="pick full" ${attr('pick-habit')}><span class="row">${icon(icons[h.id])}${h.title}</span>${icon('down')}</button>
+    return `<button class="pick full" ${attr('pick-habit')}><span class="row">${icon(icons[h.id])}${h.title}</span>${icon('down')}</button>
        ${sectionHead(cal.month,`<span class="row">${round('calendar',I18n.t('msg_choose_a_month'),'cal-date','',true)}${round('left',I18n.t('msg_previous_month'),'cal-month','-1',true)}${round('right',I18n.t('msg_next_month'),'cal-month','1',true)}</span>`)}
        <div class="calendar" aria-label="${I18n.t('msg_calendar_for')} ${h.title}">${cal.cells}</div>
        <div data-cal-detail>${cal.info}</div>`;
@@ -129,17 +131,15 @@ function screenPeriod(s,u){
         <div><span class="meta">${I18n.t('msg_weekly_change_screen')}</span><strong class="${!percent?'':change<0?'accent':'warn'}">${delta}</strong></div>`;
     const ranking=apps.length?apps.slice(0,3).map(a=>`<button ${attr("sm-app",a.pkg)} class="app-row${M.isExcluded(s,a.pkg)?" usage-excluded":""}">${usageIcon(a.pkg)}<div class="flex1"><div class="between"><span>${E(M.appLabel(a.pkg,s))}</span><b>${M.fmtH(a.hours)}</b></div>${rail(100*a.hours/(apps[0].hours||1),'var(--sage)','app-'+a.pkg)}</div></button>`).join(''):
        (u.access?`<p class="small">${I18n.t('msg_no_duration_available')}</p>`:link(I18n.t('msg_allow_android_usage_access'),'source'));
-    const tools=round('info',I18n.t('msg_data_sources'),'source','',true)+round('filter',I18n.t('msg_excluded_apps_applications_exc'),'exclusions','',true)+
-        (day?round('pen',I18n.t('msg_correct_this_day'),'manual',day,true):'');
+    const tools=round('info',I18n.t('msg_data_sources'),'source','',true)+round('filter',I18n.t('msg_excluded_apps_applications_exc'),'exclusions','',true);
     return {value:M.fmtH(value),legend,date:period,stats,
         tools,ranking:ranking+(apps.length?link(I18n.t('msg_all_apps'),'all-apps'):'')};
 }
 function screen(s,u){
-    const tabs=Smart.nav(u);
-    if(u.smTab&&u.smTab!=='overview')return tabs+'<div data-smart>'+Smart.content(s,u)+'</div>';
+    if(u.smTab&&u.smTab!=='overview')return Smart.nav(u)+'<div data-smart>'+Smart.content(s,u)+'</div>';
     const period=screenPeriod(s,u),target=goal(s,'screen')?.target||4;
-    return `${tabs}<div class="reading-head"><div class="big" data-screen-value>${period.value}</div><span class="meta screen-context" data-screen-context>${period.legend}</span></div>
-        <div class="week-toolbar">${round('left',I18n.t('msg_previous_week'),'week-step','-1',true)}<button class="link" ${attr('screen-date')}><span data-screen-label>${period.date}</span> ${icon('calendar')}</button>${round('right',I18n.t('msg_next_week'),'week-step','1',true)}${link(I18n.t('msg_today'),'screen-today',M.today(),'')}</div>
+    return `<div class="reading-head"><div class="big" data-screen-value>${period.value}</div><span class="meta screen-context" data-screen-context>${period.legend}</span></div>
+        <div class="week-toolbar">${round('left',I18n.t('msg_previous_week'),'week-step','-1',true)}<button class="link" ${attr('screen-date')}><span data-screen-label>${period.date}</span> ${icon('calendar')}</button>${round('right',I18n.t('msg_next_week'),'week-step','1',true)}${round('clock',I18n.t('msg_today'),'screen-today',M.today(),true)}</div>
         <div data-screen-chart>${ScreenInsights.chart(s,u)}</div>
         <div class="screen-tools"><span class="small goal-key">${I18n.t('msg_target')} ${M.fmt(target)} h</span><span class="row" data-screen-tools>${period.tools}</span></div>
         <div data-smart>${Smart.content(s,u)}</div>
@@ -154,8 +154,8 @@ function month(s,u){
     const m=u.report,pm=M.shiftMonth(m,-1),r=M.monthStats(s,m),p=M.monthStats(s,pm),name=x=>new Date(x+'-15T12:00:00').toLocaleDateString(I18n.locale,{month:'long'});
     const delta=r.weights.length?Number(r.weights.at(-1).value)-Number(r.weights[0].value):null;
     const scale=Math.max(1,...Object.values(r.habits),...Object.values(p.habits));
-    return `<div class="paper"><div class="between"><span class="kicker">${I18n.t('msg_monthly_review_bilan_mensuel')}</span><span>${round('info',I18n.t('msg_how_the_review_works'),'review-info','',true)}${round('left',I18n.t('msg_previous_month'),'report-month','-1',true)}${round('right',I18n.t('msg_next_month'),'report-month','1',true)}</span></div>
-       <h1>${E(name(m))}</h1><p>${m.slice(0,4)} ${I18n.t('msg_vs')} ${M.monthName(pm)} ${round('calendar',I18n.t('msg_choose_review_month'),'report-date','',true)}</p></div>
+    return `<div class="paper"><div class="between"><span class="kicker">${m.slice(0,4)}</span><span>${round('info',I18n.t('msg_how_the_review_works'),'review-info','',true)}${round('left',I18n.t('msg_previous_month'),'report-month','-1',true)}${round('right',I18n.t('msg_next_month'),'report-month','1',true)}</span></div>
+       <div class="between"><h1>${E(name(m))}</h1>${round('calendar',I18n.t('msg_choose_review_month'),'report-date','',true)}</div></div>
        <div class="pair values"><div><span class="meta">${I18n.t('msg_weight_change')}</span><strong>${delta==null?'—':(delta>0?'+':'')+weightText(delta)+' kg'}</strong></div><div><span class="meta">${I18n.t('msg_screen_day')}</span><strong>${M.fmtH(r.screenAvg)}</strong><span class="meta">${I18n.count('tracked',r.screenDays)}</span></div></div>
        ${sectionHead(I18n.t('msg_habits'))}<div class="chart-key"><span><i class="dot" style="background:var(--accent)"></i>${cap(name(m))}</span><span><i class="dot" style="background:var(--sage)"></i>${cap(name(pm))}</span></div>
        ${M.habitDefs.map(h=>`<div class="paired-row"><span>${h.title}</span><div class="pairs">${rail(100*r.habits[h.id]/scale,'var(--accent)','current-'+h.id)}<div class="prior">${rail(100*p.habits[h.id]/scale,'var(--sage)','prior-'+h.id)}</div></div><b>${r.habits[h.id]} / ${p.habits[h.id]}</b></div>`).join('')}
@@ -166,12 +166,19 @@ function month(s,u){
        ${link(I18n.t('msg_weekly_note'),'note','','pen')}`;
 }
 function settings(s,archives){
-    return `<div class="title-row"><h1>${I18n.t('msg_settings')}</h1>${round('back',I18n.t('msg_back_to_home'),'go','home')}</div>${sectionHead(I18n.t('msg_appearance'))}${segment([['light',I18n.t('msg_light_theme')],['dark',I18n.t('msg_dark')],['system',I18n.t('msg_system')]],s.theme,'theme',I18n.t('msg_app_theme'))}
-      ${sectionHead(I18n.t('msg_language'))}${segment([['fr','Français'],['en','English'],['system',I18n.t('msg_system')]],I18n.mode,'language',I18n.t('msg_app_language'))}${sectionHead(I18n.t('msg_notifications'))}${button(I18n.t('msg_manage_reminders'),'reminders','','secondary','clock')}${sectionHead(I18n.t('msg_weekly_targets'))}${M.habitDefs.map(h=>`<button class="list-row" ${attr('habit-target',h.id)}><span>${h.title}</span><b>${habitCount(h,s.habitTargets[h.id]||h.target)} ›</b></button>`).join('')}
-      ${sectionHead(I18n.t('msg_screen_time'))}${button(I18n.t('msg_access_and_manual_entry'),'source','','secondary','phone')} ${button(I18n.t('msg_excluded_apps'),'exclusions')}
-      ${sectionHead(I18n.t('msg_backups'))}<p class="small">${I18n.t('msg_protection_backup')}</p><div class="stack">${button(I18n.t('msg_export_my_data'),'export','','secondary','page')}${button(I18n.t('msg_import_backup'),'import','','secondary','page')}${archives.length?button(I18n.t('msg_recovery_copies_copies_de_recupe')+archives.length+')','recoveries'):''}${s.archivedScreen?.length?button(I18n.t('msg_earlier_screen_time_data_anciennes_mesure')+s.archivedScreen.length+')','archive-screen'):''}</div>
-      ${sectionHead(I18n.t('msg_local_data'))}
-      <div class="form-actions">${button(I18n.t('msg_reset_data_reinitialiser_le'),'reset','','danger')}</div>`;
+    const item=(act,title,ic,tail='',id='')=>`<button class="pref" ${attr(act,id)}>${icon(ic)}<span class="flex1">${E(title)}</span>${tail?'<b>'+E(tail)+'</b>':''}${icon('right')}</button>`;
+    return `<div class="title-row">${round('back',I18n.t('msg_back_to_home'),'go','home',true)}<h1>${I18n.t('msg_settings')}</h1></div>
+    <div class="grouped prefs">
+    ${segment([['light',I18n.t('msg_light_theme')],['dark',I18n.t('msg_dark')],['system',I18n.t('msg_system')]],s.theme,'theme',I18n.t('msg_app_theme'))}
+    ${segment([['fr','Français'],['en','English'],['system',I18n.t('msg_system')]],I18n.mode,'language',I18n.t('msg_app_language'))}
+    ${item('reminders',I18n.t('msg_manage_reminders'),'clock')}</div>
+    ${sectionHead(I18n.t('msg_weekly_targets'))}<div class="grouped">${M.habitDefs.map(h=>item('habit-target',h.title,icons[h.id],habitCount(h,s.habitTargets[h.id]||h.target),h.id)).join('')}</div>
+    ${sectionHead(I18n.t('msg_backups'))}<div class="grouped">
+    ${item('export',I18n.t('msg_export_my_data'),'page')}${item('import',I18n.t('msg_import_backup'),'refresh')}
+    ${archives.length?item('recoveries',I18n.t('msg_recovery_copies'),'clock',archives.length):''}
+    ${s.archivedScreen?.length?item('archive-screen',I18n.t('msg_earlier_screen_time_data'),'phone',s.archivedScreen.length):''}</div>
+    <p class="small backup-note">${I18n.t('msg_protection_backup')}</p>
+    <div class="form-actions">${button(I18n.t('msg_reset_data_reinitialiser_le'),'reset','','danger')}</div>`;
 }
 return {calendar,E,icon,icons,goal,goalIcon,attr,button,link,round,rail,stepsRail,sections,nav,sectionHead,summary,empty,cap,dateLong,weekday,weightText,weightPanel,usageIcon,screenPeriod,home,goals,weight,habits,screen,month,settings};
 })();

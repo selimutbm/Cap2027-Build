@@ -14,6 +14,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
@@ -50,6 +52,14 @@ import androidx.activity.enableEdgeToEdge
 @Composable internal fun uiWord(label:String):String {
     if((LocalContext.current as? Activity)?.intent?.getBooleanExtra("fr",false)!=true)return label
     return when(label){
+        "Show details"->"Détails"
+        "Hide details"->"Réduire"
+        "Ends the following day"->"Fin le lendemain"
+        "Active"->"Actif"
+        "Paused"->"En pause"
+        "Finish setup  →"->"Accorder les accès  →"
+        "Add a rule to start"->"Ajouter une règle"
+        "All rules off"->"Aucune règle active"
         "Enabled"->"Activé"
         "One shared budget. Resets at midnight."->"Budget commun, remis à zéro à minuit."
         "Waiting time"->"Délai"
@@ -93,15 +103,15 @@ private val muted:Color @Composable get()=MaterialTheme.colorScheme.onSurfaceVar
 private val jade:Color @Composable get()=MaterialTheme.colorScheme.primary
 private val paper:Color @Composable get()=MaterialTheme.colorScheme.surface
 private val bg:Color @Composable get()=MaterialTheme.colorScheme.background
-private val forest=Color(0xFF223128)
-private val leaf=Color(0xFFDBED9C)
-private val shape=RoundedCornerShape(22.dp)
-private val light=lightColorScheme(primary=Color(0xFF376646),onPrimary=Color.White,
-    background=Color(0xFFF5F5EF),surface=Color.White,onBackground=forest,onSurface=forest,
-    onSurfaceVariant=Color(0xFF526C64),secondaryContainer=leaf,onSecondaryContainer=forest)
-private val dark=darkColorScheme(primary=leaf,onPrimary=forest,background=Color(0xFF101512),
-    surface=Color(0xFF1A221D),onBackground=Color(0xFFF4F3E9),onSurface=Color(0xFFF4F3E9),
-    onSurfaceVariant=Color(0xFFB3BEB3),secondaryContainer=forest,onSecondaryContainer=leaf)
+private val forest=Color(0xFF152C24)
+private val leaf=Color(0xFFC6E7AD)
+private val shape=RoundedCornerShape(24.dp)
+private val light=lightColorScheme(primary=Color(0xFF216045),onPrimary=Color.White,
+    background=Color(0xFFF4F6F1),surface=Color.White,onBackground=forest,onSurface=forest,
+    onSurfaceVariant=Color(0xFF526C64),surfaceVariant=Color(0xFFEAF0E8),surfaceContainerHigh=Color.White,secondaryContainer=Color(0xFFDCEDDB),onSecondaryContainer=forest)
+private val dark=darkColorScheme(primary=leaf,onPrimary=forest,background=Color(0xFF101915),
+    surface=Color(0xFF19251F),onBackground=Color(0xFFF2F5EE),onSurface=Color(0xFFF2F5EE),
+    onSurfaceVariant=Color(0xFFB3BEB3),surfaceVariant=Color(0xFF293931),surfaceContainerHigh=Color(0xFF202E27),secondaryContainer=Color(0xFF2A4336),onSecondaryContainer=leaf)
 
 class MainActivity: ComponentActivity() {
     private val coordinator get()=(application as ZenApplication).coordinator
@@ -200,8 +210,27 @@ class MainActivity: ComponentActivity() {
                 BackHandler(draft!=null || settingsOpen || websites || strictPage) {
                     if(draft!=null) back() else exitPage()
                 }
+                // Animate the navigation layer only. Do not retain a second PIN or editor tree.
+                val destination=when {
+                    picking -> 3
+                    draft!=null -> 2
+                    websites||settingsOpen||strictPage -> 1
+                    else -> 0
+                }
+                var previous by remember { mutableIntStateOf(destination) }
+                val offset=remember { Animatable(0f) }
+                LaunchedEffect(destination){
+                    if(destination!=previous){
+                        offset.snapTo(if(destination>previous)1f else -1f)
+                        previous=destination
+                        offset.animateTo(0f,tween(235))
+                    }
+                }
                 Scaffold(containerColor=bg,contentWindowInsets=WindowInsets.safeDrawing) { padding ->
-                    Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).padding(horizontal=18.dp)) {
+                    Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).graphicsLayer {
+                        translationX=offset.value*26.dp.toPx()
+                        alpha=1f-kotlin.math.abs(offset.value)*.54f
+                    }.padding(horizontal=20.dp)) {
                         Row(Modifier.fillMaxWidth().padding(vertical=8.dp),verticalAlignment=Alignment.CenterVertically) {
                             if(draft==null) HeaderButton(true){if(route.isEmpty() && !settingsOpen && !websites && !strictPage)finish() else exitPage()}
                             Text(when {
@@ -211,9 +240,9 @@ class MainActivity: ComponentActivity() {
                                 strictPage -> "Strict Mode"
                                 websites -> if(fr)"Domaines" else "Domains"
                                 route=="web" -> if(fr)"Protection web" else "Web protection"
-                                settingsOpen -> "Settings"
+                                settingsOpen -> if(fr)"Réglages" else "Settings"
                                 else -> if(fr)"Limites" else "App limits"
-                            },fontSize=26.sp,letterSpacing=(-0.7).sp,fontWeight=FontWeight.Bold,
+                            },fontSize=26.sp,letterSpacing=(-0.7).sp,fontWeight=FontWeight.SemiBold,
                                 modifier=Modifier.weight(1f),color=ink)
                             if(draft!=null)TextButton(onClick={back()}){Text(uiWord("Cancel"))}
                             else if(route.isEmpty() && !settingsOpen && !websites && !strictPage)HeaderButton(false){settingsOpen=true}
@@ -259,7 +288,7 @@ class MainActivity: ComponentActivity() {
 }
 
 @Composable private fun Panel(content:@Composable ColumnScope.()->Unit) {
-    Column(Modifier.fillMaxWidth().clip(shape).background(paper).padding(18.dp),
+    Column(Modifier.fillMaxWidth().clip(shape).background(paper).padding(16.dp),
         verticalArrangement=Arrangement.spacedBy(10.dp),content=content)
 }
 @Composable private fun Note(text:String) {
@@ -355,7 +384,7 @@ private fun Rule.summary():String {
                         else -> "Paused"
                     }
                     val suffix=if(issue==null && count>0)"  ·  $count "+if(count==1)"app" else "apps" else ""
-                    Text(status+suffix,color=leaf,fontSize=15.sp)
+                    Text(uiWord(status)+suffix,color=leaf,fontSize=15.sp)
                 }
                 Switch(d.running,{change(c.copy(enabled=it))},enabled=issue==null && count>0,
                     colors=SwitchDefaults.colors(checkedTrackColor=leaf,checkedThumbColor=forest))
@@ -379,10 +408,6 @@ private fun Rule.summary():String {
                     Text(uiWord("+  New rule"))
                 }
             }
-        }
-        item("snaplab") {
-            OutlinedButton(onClick={ctx.startActivity(Intent(ctx,SnapLabActivity::class.java))},
-                modifier=Modifier.fillMaxWidth()){Text("Snapchat · Diagnostic")}
         }
         if(c.rules.isEmpty())item { Note("Select one app or share limits across a group.") }
         items(c.rules,key={it.id}) { r ->
@@ -643,14 +668,14 @@ private fun BlockPeriod.hours()=if(start==end)"All day" else start.clock()+" –
                     DurationField(uiWord("Waiting time"),DurationKind.WAIT,r.waitSeconds,Modifier.weight(1f)){update(r.copy(waitSeconds=it!!))}
                     DurationField(uiWord("Access duration"),DurationKind.ACCESS,r.allowSeconds,Modifier.weight(1f)){update(r.copy(allowSeconds=it))}
                 }
-                Heading(if(r.apps.size>1)"Shared daily limits" else "Daily limits")
+                Heading(uiWord(if(r.apps.size>1)"Shared daily limits" else "Daily limits"))
                 Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                     NumberBox(uiWord("Openings"),opens,9999){opens=it}
                     DurationField(uiWord("Daily time limit"),DurationKind.DAILY,r.minutes.takeIf{it>0}?.times(60),Modifier.weight(1f)){
                         update(r.copy(minutes=(it?:0)/60))
                     }
                 }
-                Note(uiWord("Daily limits reset at midnight."))
+
                 if(!valid)Note("Up to 9999 openings.")
                 Heading(uiWord("Usual hours"))
                 WeekButtons(r.days){update(r.copy(days=it))}
@@ -663,7 +688,7 @@ private fun BlockPeriod.hours()=if(start==end)"All day" else start.clock()+" –
                     }) {Text((if(i==0)"From " else "Until ")+v.clock())}
                 }
             }
-            Note(when {r.start==r.end->"All day · equal times";r.start>r.end->"Ends the following day";else->"Active during these hours"})
+            if(r.start>=r.end)Note(uiWord(if(r.start==r.end)"All day · equal times" else "Ends the following day"))
             }
             }
             if(existing && !r.global) TextButton(onClick={confirm=true}){Text(uiWord("Delete rule"),color=MaterialTheme.colorScheme.error)}
@@ -781,7 +806,11 @@ private fun Daily.summary()="~ "+duration((statisticsMillis/1000).toInt())+" · 
                 Text("Session metrics",Modifier.weight(1f))
                 Switch(detailed,{Metrics.enable(it);detailed=it})
             }
-            Note(report)
+            var showReport by rememberSaveable { mutableStateOf(false) }
+            TextButton(onClick={showReport=!showReport}){
+                Text(if(showReport)uiWord("Hide details") else uiWord("Show details"))
+            }
+            if(showReport||detailed)Note(report)
             if(detailed)Note("15 min · includes local replies. Export before switching off.")
             OutlinedButton(onClick=export){Text("Export report")}
         }
@@ -807,6 +836,8 @@ private fun Daily.summary()="~ "+duration((statisticsMillis/1000).toInt())+" · 
             Note("Estimates from recent events, not end-to-end display measurements. Timer events are separate.")
         }
         Panel { BackupActions(d) }
+        TextButton(onClick={activity.startActivity(Intent(activity,SnapLabActivity::class.java))},
+            modifier=Modifier.fillMaxWidth()){Text("Snapchat · Diagnostic")}
         Panel {
             Heading("Local log")
             Note("Latest 120 events. No app names, screen text or browsing data. Choose a local folder when saving.")
@@ -834,7 +865,7 @@ private fun Daily.summary()="~ "+duration((statisticsMillis/1000).toInt())+" · 
     Column(Modifier.fillMaxWidth().padding(top=8.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
         Row(verticalAlignment=Alignment.CenterVertically) {
             Column(Modifier.weight(1f)){
-                Text(uiWord("Web protection"),fontWeight=FontWeight.Bold,fontSize=20.sp,color=ink)
+                Text("VPN",fontWeight=FontWeight.SemiBold,fontSize=18.sp,color=ink)
                 Text(status,color=muted,fontSize=13.sp,lineHeight=17.sp)
             }
             Switch(prefs.requested && !stopped,{if(it)ask=true else toggle(false)},
@@ -1237,7 +1268,7 @@ private fun durationText(ms:Long):String {
     Feed {
         Panel {
             Heading(if(active==null)"Protect your settings" else "Strict Mode is on")
-            Note("Stronger limits apply now. Unlock before relaxing protected settings.")
+            Note("Unlock to relax protected limits.")
             if(active!=null){
                 if(profile.apps)Note("Apps · "+if(d.running)"Running" else "Not running")
                 if(profile.web)Note("Web · "+live)
@@ -1350,7 +1381,9 @@ private fun durationText(ms:Long):String {
         }
         if(logs.isNotEmpty())Panel {
             Heading("Protection events")
-            logs.forEach {Note(it)}
+            var expanded by rememberSaveable { mutableStateOf(false) }
+            (if(expanded)logs else logs.take(1)).forEach {Note(it)}
+            if(logs.size>1)TextButton(onClick={expanded=!expanded}){Text(uiWord(if(expanded)"Hide details" else "Show details"))}
         }
     }
     if(dialog.isNotEmpty())AlertDialog(onDismissRequest={dialog=""},title={Text(dialog)},

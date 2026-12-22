@@ -1,6 +1,8 @@
 package org.example.focus
 
+import androidx.compose.ui.graphics.graphicsLayer
 import android.view.HapticFeedbackConstants
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.*
@@ -38,10 +40,12 @@ private fun LazyListState.selection(count:Int):Int {
         flingBehavior=rememberSnapFlingBehavior(lazyListState=state)){
         items(count){ i->
             val chosen=i==index
+            val emphasis by animateFloatAsState(if(chosen)1f else .84f,label="Selection")
             Box(Modifier.fillMaxWidth().height(rowHeight).clickable {
                 jobs.launch {state.animateScrollToItem(i)}
             },contentAlignment=Alignment.Center){
-                Text(uiWord(label(i)),fontSize=if(chosen)22.sp else 19.sp,maxLines=1,
+                Text(uiWord(label(i)),modifier=Modifier.graphicsLayer{scaleX=emphasis;scaleY=emphasis},
+                    fontSize=22.sp,maxLines=1,
                     fontWeight=if(chosen)FontWeight.Bold else FontWeight.Normal,
                     color=if(chosen)MaterialTheme.colorScheme.onSurface else
                         MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha=.55f))

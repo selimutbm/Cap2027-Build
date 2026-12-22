@@ -14,9 +14,7 @@ const CapFeedback=(()=>{
             if(!binding)return;
             const n=value(t);
             binding.number.textContent=String(Math.round(n));
-            binding.arc.setAttribute('stroke-dasharray',n+' 100');
-            binding.arc.style.opacity=n>0?'1':'0';
-            binding.hand.style.transform='rotate('+(145+2.5*n)+'deg)';
+            binding.arc.style.transform='scaleX('+n/100+')';
             if(t<start+duration)frame=requestAnimationFrame(paint);
         }
         return function bind(view){
@@ -27,10 +25,10 @@ const CapFeedback=(()=>{
             if(next!==target){
                 const first=target===null;
                 from=first?0:value(now);
-                duration=reduced()||from===next?0:first?(launch?2500:0):340;
+                duration=reduced()||from===next?0:first?(launch?820:0):340;
                 start=now;target=next;launch=false;
             }
-            binding={number:el.querySelector('[data-number]'),arc:el.querySelector('[data-arc]'),hand:el.querySelector('.gauge-hand')};
+            binding={number:el.querySelector('[data-number]'),arc:el.querySelector('[data-arc]')};
             paint(now);
         };
     }
