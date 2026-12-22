@@ -7,12 +7,19 @@ import java.util.Objects;
 
 /** Disposable emulator. No interaction with documents, accounts or real usage histories. */
 public final class LabProbe extends Instrumentation {
+    // onStart runs on a separate thread before the target Application is necessarily ready.
+    private final java.util.concurrent.CountDownLatch created = new java.util.concurrent.CountDownLatch(1);
+    @Override public void callApplicationOnCreate(Application app) {
+        super.callApplicationOnCreate(app);
+        if (app instanceof Lang) created.countDown();
+    }
     private String phase;
     public void onCreate(Bundle b) {super.onCreate(b); phase=b.getString("phase"); start();}
     @Override public void onStart(){
         Bundle out = new Bundle();
         int result = Activity.RESULT_CANCELED;
         try {
+            if (!created.await(45,java.util.concurrent.TimeUnit.SECONDS)) throw new AssertionError("Application startup timeout");
             Context c=getTargetContext();
             if(!"org.example.cap.next".equals(c.getPackageName())) throw new AssertionError("Package");
             SharedPreferences p=c.getSharedPreferences("cap2027_local",0);

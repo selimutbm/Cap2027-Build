@@ -29,5 +29,5 @@ jobs:
           echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
           export JAVA_HOME="$JAVA_HOME_17_X64" PATH="$JAVA_HOME_17_X64/bin:$PATH"
           bash ci/build.sh
-      - name: Synthetic upgrade, guards and timing on API 35
+      - name: Synthetic upgrade, guards and timing on API 37
         run: bash ci/device.sh
