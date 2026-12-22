@@ -21,5 +21,10 @@ javac -source 8 -target 8 -classpath "$api" -d classes Probe.java
 "$bt/d8" --min-api 29 --lib "$api" --output dex classes/zen/probe/*.class
 zip -qj probe.apk dex/classes.dex
 "$bt/zipalign" -f 4 probe.apk aligned.apk
-export LABPASS=android
-"$bt/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-key-alias androiddebugkey --ks-pass env:LABPASS --key-pass env:LABPASS --out /tmp/probe.apk aligned.apk
+# Separate throwaway identity for the mock DNS client. Never import an existing key.
+umask 077
+export LABPASS="$(openssl rand -hex 18)"
+key=$(mktemp -d)
+trap 'rm -rf "$key"; unset LABPASS' EXIT
+keytool -genkeypair -noprompt -keystore "$key/client.p12" -storetype PKCS12 -storepass:env LABPASS -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 2 -dname "CN=Disposable emulator client"
+"$bt/apksigner" sign --ks "$key/client.p12" --ks-key-alias androiddebugkey --ks-pass env:LABPASS --key-pass env:LABPASS --out /tmp/probe.apk aligned.apk
