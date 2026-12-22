@@ -33,7 +33,7 @@ object ScreenReport {
         val now=ZonedDateTime.now()
         require(first.year in 2000..2100 && first<=now.toLocalDate())
         val from=first.minusDays(14)
-        val until=minOf(first.plusDays(days),now.toLocalDate().plusDays(1))
+        val until=minOf(first.plusDays(days.toLong()),now.toLocalDate().plusDays(1))
         val c=app.coordinator
         val mask=c.exclusions()
         val d=c.ui.value
