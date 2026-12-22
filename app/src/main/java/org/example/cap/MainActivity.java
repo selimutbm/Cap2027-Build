@@ -49,6 +49,7 @@ public class MainActivity extends Activity {
     static final Object STORE_LOCK = new Object();
     private static final String RECOVERY_PREFIX = "recovery_";
     private final ExecutorService ioWorker = Executors.newSingleThreadExecutor();
+    private final java.util.concurrent.atomic.AtomicInteger reportGeneration=new java.util.concurrent.atomic.AtomicInteger();
     private final AtomicBoolean queryingUsage = new AtomicBoolean(false);
 
     private static final int SCAN_FOOD=1203;
@@ -335,6 +336,28 @@ public class MainActivity extends Activity {
             }
         }
         @JavascriptInterface public boolean isMotionReduced() { return !ValueAnimator.areAnimatorsEnabled(); }
+        @JavascriptInterface public void requestScreenReport(String date,int days,int seq) {
+            if(date==null || !date.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}") || days<1 || days>31 || seq<0)return;
+            int request=reportGeneration.incrementAndGet();
+            ioWorker.execute(()->{
+                if(reportGeneration.get()!=request)return;
+                String result="null";
+                try {result=org.example.focus.ScreenReport.read((Lang)getApplication(),date,days);}
+                catch(Exception unavailable){((Lang)getApplication()).getCoordinator().evidenceUnavailable();}
+                if(reportGeneration.get()==request)evaluate("window.capReport && window.capReport("+seq+","+JSONObject.quote(result)+")");
+            });
+        }
+        // Navigation only. Every write and every approval stays in the internal native editor.
+        @JavascriptInterface public void protectionPage(String page,String key,boolean dark) {
+            if(page==null || key==null || key.length()>255 || !key.matches("[a-zA-Z0-9_.-]*") ||
+                    !java.util.Arrays.asList("edit","new","global","apps","settings","strict","web","domains").contains(page))return;
+            runOnUiThread(()->{
+                if(!resumed || isFinishing() || isDestroyed() || !hasWindowFocus() || webView==null ||
+                        !"file:///android_asset/index.html".equals(webView.getUrl()))return;
+                startActivity(new Intent(MainActivity.this,org.example.focus.MainActivity.class)
+                    .putExtra("page",page).putExtra("key",key).putExtra("fr",!Lang.english()).putExtra("dark",dark));
+            });
+        }
         @JavascriptInterface public void openProtection() {
             runOnUiThread(() -> {
                 if (!isFinishing() && !isDestroyed() && hasWindowFocus() && webView != null

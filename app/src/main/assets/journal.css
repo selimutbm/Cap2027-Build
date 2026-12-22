@@ -1522,3 +1522,31 @@ a { color:var(--accent); }
 .week-toolbar [hidden] { display:none; }
 #stage:has(#view .week-chart) { touch-action:auto; }
 #stage[data-tracking]:has(#view .week-chart) #view > :not([data-screen-chart]) { touch-action:pan-y pinch-zoom; }
+
+/* Screen Time shares the journal type scale, colour tokens and sheet navigation. */
+.sm-tabs{margin:4px 0 18px;display:grid;grid-template-columns:1fr 1fr 1.36fr}
+.sm-tabs button{font-size:clamp(.75rem,3.35vw,.92rem);padding:8px 3px;min-height:40px}
+.sm-panel,.sm-hint{margin:12px 0;padding:13px 16px;background:var(--surface);border-radius:var(--r-lg)}
+.sm-panel .link,.sm-hint .link{min-height:38px;display:flex;max-width:100%;text-align:left}
+.sm-panel .rail{margin:4px 0 7px}
+.sm-panel .small,.sm-hint .small{margin:5px 0}
+.sm-tap,button.app-row,button.tracked-app{width:100%;text-align:left;overflow-wrap:anywhere;min-height:46px}
+.sm-tap,.sm-hero{display:flex;gap:12px;align-items:center}
+.sm-tap+.sm-tap{border-top:1px solid var(--line)}
+.sm-tap .flex1{min-width:0;padding:8px 0}
+.sm-tap .icon{width:18px;height:18px;flex:none;color:var(--mute)}
+.sm-line{min-height:32px;gap:8px;font-size:.92rem}
+.sm-line span{color:var(--sub)}
+.sm-line b{font-weight:550;text-align:right}
+.sm-budget .sm-line{font-size:.84rem}
+.sm-status{display:flex;gap:8px;justify-content:space-between}
+.sm-status .sm-tap{width:auto;min-height:36px;font-size:.83rem;border:0;gap:6px}
+.sm-status i{height:7px;width:7px;flex:none;border-radius:50%;background:var(--mute)}
+.sm-status i.on{background:var(--accent)}
+.sm-hint{background:var(--tint);overflow-wrap:anywhere}
+.sm-hint .sm-x{width:36px;min-height:36px;justify-content:center;flex:none;color:var(--sub);font-size:1.35rem}
+.sm-hero{margin:16px 0}
+.sm-hero strong{font:2.6rem Instrument,serif}
+.sm-hint .between b{flex:1}
+.sm-hint .between{gap:4px}
+.sm-hint .round{flex:none}

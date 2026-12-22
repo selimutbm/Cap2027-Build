@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const sources = path.join(__dirname, '../app/src/main/assets');
 const ctx = vm.createContext({Intl, Date});
-for (const file of ['i18n-fr.js','i18n-en.js','i18n.js','nutrition.js','model.js','charts.js','analysis.js','analysis-ui.js','views.js','forms.js','food-tools.js','nutrition-ui.js','reminders.js','screen-insights.js']) vm.runInContext(fs.readFileSync(path.join(sources,file),'utf8'),ctx);
+for (const file of ['i18n-fr.js','i18n-en.js','i18n.js','nutrition.js','model.js','charts.js','analysis.js','analysis-ui.js','views.js','forms.js','food-tools.js','nutrition-ui.js','reminders.js','screen-insights.js','smart.js']) vm.runInContext(fs.readFileSync(path.join(sources,file),'utf8'),ctx);
 const M = vm.runInContext('CapModel',ctx);
 const C = vm.runInContext('CapCharts',ctx);
 const plain = x=>JSON.parse(JSON.stringify(x));
@@ -371,4 +371,64 @@ test('screen app lists use an inclusive minute per period and keep excluded apps
         }
     }
     assert.equal(JSON.stringify(s),before);
+});
+
+const smart=vm.runInContext('Smart',ctx);
+function sampleWindow(){
+    const s=M.fresh(),week='2025-01-13',r={profiles:{},edits:[],attempts:[],rules:[],cats:[],effective:{}};
+    const u={page:'screen',screenWeek:week,smartKey:week+'/7',smart:r};
+    for(let i=-14;i<=6;i++){
+        const d=M.plusDays(week,i),ms=(i<0?15:30)*60000;
+        const h=Array(24).fill(0);h[20]=ms;
+        r.profiles[d]={clean:true,apps:{'org.example.demo':[25,90000,h]}};
+        s.usageDays[d]={date:d,partialStart:false,partialEnd:false,legacyMillis:ms,buckets:[{millis:ms,packages:['org.example.demo','org.example.two']}]};
+    }
+    s.usageLabels['org.example.demo']='Example';
+    return {s,u,r};
+}
+test('profile matches a union without multiplying simultaneous use',()=>{
+    const {s,u}=sampleWindow(),c=smart.context(s,u);
+    assert.equal(smart.union(s.usageDays[u.screenWeek],new Set(['org.example.demo','org.example.two'])),1800000);
+    assert.equal(smart.union(null,new Set()),null);
+    assert.equal(smart.profile(c,'org.example.demo',c.full).starts,175);
+    assert.equal(smart.profile(c,'org.example.demo',c.full).total,12600000);
+});
+test('attempt rates use only resolved choices and respect unknown coverage',()=>{
+    const {r,u}=sampleWindow();
+    r.attempts=[[u.screenWeek,'','demo',[15,6,4,3,2]]];
+    assert.equal(smart.ratio(smart.totals(r,[u.screenWeek])),'40 %');
+    assert.equal(smart.ratio([1,0,0,1,1]),'—');
+    r.truncated=true;
+    assert.equal(smart.totals(r,[u.screenWeek]),null);
+});
+test('insights require complete days, consent-independent observations and no projection overlap',()=>{
+    const {s,u,r}=sampleWindow();
+    assert.ok(smart.insights(smart.context(s,u),'org.example.demo').some(x=>x.key.startsWith('short')));
+    s.screenExclusions=['org.example.demo'];
+    assert.equal(smart.insights(smart.context(s,u),'org.example.demo').length,0);
+    s.screenExclusions=[];
+    for(const d of Object.values(r.profiles))d.clean=false;
+    assert.equal(smart.insights(smart.context(s,u)).length,0);
+});
+test('matched restriction analysis drops manual days and concurrent changes',()=>{
+    const {s,u,r}=sampleWindow(),rule={id:'a',apps:['org.example.demo']};
+    r.edits=[['2025-01-12','a','minutes']];
+    const run=()=>smart.comparisons(smart.context(s,u),rule);
+    assert.equal(run().length,1);
+    s.screenOverrides['2025-01-14']=1;assert.equal(run().length,0);
+    delete s.screenOverrides['2025-01-14'];s.usageDays['2025-01-13'].partialEnd=true;
+    assert.equal(run().length,0);
+    s.usageDays['2025-01-13'].partialEnd=false;
+    r.edits.push(['2025-01-11','b','wait']);assert.equal(run().length,0);
+});
+test('tabs, linked sheets and stored statistics round trip without exposing a write command',()=>{
+    const {s,u,r}=sampleWindow(),v=vm.runInContext('CapViews',ctx);
+    r.rules=[{id:'sample',name:'A&B',apps:['org.example.demo','org.example.two'],on:true,minutes:60,used:1}];
+    for(const smTab of ['overview','limits','web']){
+        const html=v.screen(s,{...u,smTab});
+        assert.match(html,/sm-tab/);assert.doesNotMatch(html,/undefined|NaN/);
+    }
+    assert.match(smart.detail(s,u,{type:'sm-app',id:'org.example.demo'}),/sm-group/);
+    assert.match(smart.detail(s,u,{type:'sm-group',id:'sample'}),/sm-app/);
+    assert.deepEqual(plain(M.upgrade(plain(s)).usageDays),plain(s.usageDays));
 });

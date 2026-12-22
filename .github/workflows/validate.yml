@@ -31,3 +31,9 @@ jobs:
           bash ci/build.sh
       - name: Synthetic upgrade, guards and timing on API 37
         run: bash ci/device.sh
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: android-17-lab
+          if-no-files-found: error
+          path: visual/*.png
+          retention-days: 7

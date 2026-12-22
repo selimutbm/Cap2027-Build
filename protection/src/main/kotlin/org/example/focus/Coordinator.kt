@@ -388,7 +388,7 @@ class Coordinator(private val app:Application) {
     fun report():String {
         val s=state.value
         return buildString {
-            appendLine("Cap2027 5.0 Alpha / Android API ${Build.VERSION.SDK_INT} / ${cfg.mode}")
+            appendLine("Cap2027 5.0 Beta / Android API ${Build.VERSION.SDK_INT} / ${cfg.mode}")
             appendLine("monitoring=${s.running} permissions=${s.access}")
             appendLine("attempts=${s.totals.attempts} shown=${s.totals.interventions} allowed=${s.totals.accepted} abandoned=${s.totals.abandoned}")
             appendLine(Metrics.report())

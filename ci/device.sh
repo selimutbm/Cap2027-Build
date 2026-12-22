@@ -41,3 +41,10 @@ for i in 1 2 3; do
     sleep 3
     adb shell dumpsys meminfo "$p" | grep 'TOTAL PSS:'
 done
+
+phase screens
+mkdir -p visual
+for name in Overview Application limits web; do
+    adb exec-out run-as "$p" cat "files/$name.png" > "visual/$name.png"
+    file "visual/$name.png" | grep 'PNG image data'
+done

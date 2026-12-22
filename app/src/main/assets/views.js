@@ -127,7 +127,7 @@ function screenPeriod(s,u){
     const delta=percent==null?'—':(percent===0?'':change<0?'−':'+')+M.fmt(percent)+' %';
     const stats=`<div><span class="meta">${I18n.t('msg_weekly_under')}</span><strong class="${!count?'':under===count?'accent':under===0?'warn':''}">${count?under+'/'+I18n.count('days',count):'—'}</strong></div>
         <div><span class="meta">${I18n.t('msg_weekly_change_screen')}</span><strong class="${!percent?'':change<0?'accent':'warn'}">${delta}</strong></div>`;
-    const ranking=apps.length?apps.slice(0,3).map(a=>`<div class="app-row${M.isExcluded(s,a.pkg)?" usage-excluded":""}">${usageIcon(a.pkg)}<div class="flex1"><div class="between"><span>${E(M.appLabel(a.pkg,s))}</span><b>${M.fmtH(a.hours)}</b></div>${rail(100*a.hours/(apps[0].hours||1),'var(--sage)','app-'+a.pkg)}</div></div>`).join(''):
+    const ranking=apps.length?apps.slice(0,3).map(a=>`<button ${attr("sm-app",a.pkg)} class="app-row${M.isExcluded(s,a.pkg)?" usage-excluded":""}">${usageIcon(a.pkg)}<div class="flex1"><div class="between"><span>${E(M.appLabel(a.pkg,s))}</span><b>${M.fmtH(a.hours)}</b></div>${rail(100*a.hours/(apps[0].hours||1),'var(--sage)','app-'+a.pkg)}</div></button>`).join(''):
        (u.access?`<p class="small">${I18n.t('msg_no_duration_available')}</p>`:link(I18n.t('msg_allow_android_usage_access'),'source'));
     const tools=round('info',I18n.t('msg_data_sources'),'source','',true)+round('filter',I18n.t('msg_excluded_apps_applications_exc'),'exclusions','',true)+
         (day?round('pen',I18n.t('msg_correct_this_day'),'manual',day,true):'');
@@ -135,11 +135,14 @@ function screenPeriod(s,u){
         tools,ranking:ranking+(apps.length?link(I18n.t('msg_all_apps'),'all-apps'):'')};
 }
 function screen(s,u){
+    const tabs=Smart.nav(u);
+    if(u.smTab&&u.smTab!=='overview')return tabs+'<div data-smart>'+Smart.content(s,u)+'</div>';
     const period=screenPeriod(s,u),target=goal(s,'screen')?.target||4;
-    return `<div class="title-row"><h1>${I18n.t('msg_screen_time')}</h1><button class="link" ${attr('open-protection')}>Protection</button></div><div class="reading-head"><div class="big" data-screen-value>${period.value}</div><span class="meta screen-context" data-screen-context>${period.legend}</span></div>
+    return `${tabs}<div class="reading-head"><div class="big" data-screen-value>${period.value}</div><span class="meta screen-context" data-screen-context>${period.legend}</span></div>
         <div class="week-toolbar">${round('left',I18n.t('msg_previous_week'),'week-step','-1',true)}<button class="link" ${attr('screen-date')}><span data-screen-label>${period.date}</span> ${icon('calendar')}</button>${round('right',I18n.t('msg_next_week'),'week-step','1',true)}${link(I18n.t('msg_today'),'screen-today',M.today(),'')}</div>
         <div data-screen-chart>${ScreenInsights.chart(s,u)}</div>
         <div class="screen-tools"><span class="small goal-key">${I18n.t('msg_target')} ${M.fmt(target)} h</span><span class="row" data-screen-tools>${period.tools}</span></div>
+        <div data-smart>${Smart.content(s,u)}</div>
         ${sectionHead(I18n.t('msg_by_app'))}<div data-screen-ranking>${period.ranking}</div><div class="week-stats" data-screen-stats data-week="${u.screenWeek}">${period.stats}</div>`;
 }
 function gymReport(month){
@@ -158,6 +161,7 @@ function month(s,u){
        ${M.habitDefs.map(h=>`<div class="paired-row"><span>${h.title}</span><div class="pairs">${rail(100*r.habits[h.id]/scale,'var(--accent)','current-'+h.id)}<div class="prior">${rail(100*p.habits[h.id]/scale,'var(--sage)','prior-'+h.id)}</div></div><b>${r.habits[h.id]} / ${p.habits[h.id]}</b></div>`).join('')}
        <div class="list-row"><span>${icon('goals')} ${I18n.t('msg_completed_milestones_with_dates')}</span><b class="accent">${r.milestones}</b></div>
        ${m.startsWith('2027-')&&s.savings.some(r=>r.date.startsWith(m))?`<div class="list-row"><span>${I18n.t('msg_net_savings')}</span><b>`+M.euros(r.savings)+'</b></div>':''}
+       <div data-smart>${Smart.content(s,u)}</div>
        ${gymReport(m)}
        ${link(I18n.t('msg_weekly_note'),'note','','pen')}`;
 }

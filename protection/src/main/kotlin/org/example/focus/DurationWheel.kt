@@ -41,7 +41,7 @@ private fun LazyListState.selection(count:Int):Int {
             Box(Modifier.fillMaxWidth().height(rowHeight).clickable {
                 jobs.launch {state.animateScrollToItem(i)}
             },contentAlignment=Alignment.Center){
-                Text(label(i),fontSize=if(chosen)22.sp else 19.sp,maxLines=1,
+                Text(uiWord(label(i)),fontSize=if(chosen)22.sp else 19.sp,maxLines=1,
                     fontWeight=if(chosen)FontWeight.Bold else FontWeight.Normal,
                     color=if(chosen)MaterialTheme.colorScheme.onSurface else
                         MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha=.55f))
@@ -50,7 +50,7 @@ private fun LazyListState.selection(count:Int):Int {
     }
 }
 
-@Composable internal fun DurationField(title:String,kind:DurationKind,seconds:Int?,modifier:Modifier=Modifier,
+@Composable internal fun DurationField(title:String,kind:DurationKind,seconds:Int?,modifier:Modifier=Modifier,required:Boolean=false,
                                       change:(Int?)->Unit){
     var open by rememberSaveable { mutableStateOf(false) }
     val palette=MaterialTheme.colorScheme
@@ -61,7 +61,7 @@ private fun LazyListState.selection(count:Int):Int {
         .clickable {open=true}.padding(horizontal=14.dp,vertical=10.dp)){
         Text(title,fontSize=13.sp,color=palette.onSurfaceVariant)
         Row(verticalAlignment=Alignment.CenterVertically){
-            Text(caption,Modifier.weight(1f),fontSize=17.sp,color=palette.primary,fontWeight=FontWeight.SemiBold)
+            Text(uiWord(caption),Modifier.weight(1f),fontSize=17.sp,color=palette.primary,fontWeight=FontWeight.SemiBold)
             Text("›",color=palette.primary,fontSize=21.sp)
         }
     }
@@ -90,8 +90,8 @@ private fun LazyListState.selection(count:Int):Int {
                         Drum(unitState,units.size,.57f){units[it].title}
                     }
                 }
-                if(kind.optional)TextButton(onClick={change(null);open=false},modifier=Modifier.fillMaxWidth()){
-                    Text("No limit")
+                if(kind.optional && !required)TextButton(onClick={change(null);open=false},modifier=Modifier.fillMaxWidth()){
+                    Text(uiWord("No limit"))
                 }
             }
         },confirmButton={Button(enabled=!unitState.isScrollInProgress && !number.isScrollInProgress,onClick={
@@ -103,5 +103,5 @@ private fun LazyListState.selection(count:Int):Int {
                     open=false
                 }
             }
-        }){Text("Done")}},dismissButton={TextButton(onClick={open=false}){Text("Cancel")}})
+        }){Text(uiWord("Done"))}},dismissButton={TextButton(onClick={open=false}){Text(uiWord("Cancel"))}})
 }

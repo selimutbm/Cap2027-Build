@@ -117,9 +117,16 @@ function content(s,u,sh,archives) {
         case 'screen-date':return head(I18n.t('msg_choose_a_date'),I18n.t('msg_screen_time'))+form('screen-date',field(I18n.t('msg_date_in_week'),'date','date',u.weekDay||u.screenWeek,'max="'+M.today()+'" required'),I18n.t('msg_show'));
         case 'cal-date':return head(I18n.t('msg_choose_a_month'),I18n.t('msg_habits'))+form('cal-date',field(I18n.t('msg_month'),'month','month',u.habitMonth,'required'),I18n.t('msg_show_calendar'));
         case 'report-date':return head(I18n.t('msg_choose_a_month'),I18n.t('msg_monthly_review'))+form('report-date',field(I18n.t('msg_month'),'month','month',u.report,'required'),I18n.t('msg_show_review'));
+        case 'sm-info':return head(I18n.t('msg_data_sources'))+'<p>'+E(sh.id)+'</p>';
+        case 'sm-log':return head(I18n.en?'Attempts':'Tentatives')+Smart.attempts(Smart.context(s,u),'',true);
+        case 'sm-app':return head(M.appLabel(sh.id,s),I18n.t('msg_screen_time'))+Smart.detail(s,u,sh);
+        case 'sm-group':{
+            const r=u.smart?.rules.find(x=>x.id===sh.id);
+            return head(r?Smart.title(s,r):'—',I18n.t('msg_screen_time'))+Smart.detail(s,u,sh);
+        }
         case 'all-apps':{
             const {day,apps,period}=ScreenInsights.range(s,u);
-            return head(I18n.t('msg_tracked_apps'),day?V.dateLong(day):period)+apps.map(a=>`<div class="list-row tracked-app${M.isExcluded(s,a.pkg)?" usage-excluded":""}">${V.usageIcon(a.pkg)}<span class="flex1">${E(M.appLabel(a.pkg,s))}<small class="meta">${M.fmtH(a.hours)}</small></span></div>`).join('');
+            return head(I18n.t('msg_tracked_apps'),day?V.dateLong(day):period)+apps.map(a=>`<button ${attr("sm-app",a.pkg)} class="list-row tracked-app${M.isExcluded(s,a.pkg)?" usage-excluded":""}">${V.usageIcon(a.pkg)}<span class="flex1">${E(M.appLabel(a.pkg,s))}<small class="meta">${M.fmtH(a.hours)}</small></span></button>`).join('');
         }
         case 'note':return head(I18n.t('msg_weekly_note'),I18n.t('msg_monthly_review'))+form('note',field(I18n.t('msg_week_of'),'week-date','date',sh.week)+`<label class="field">${I18n.t('msg_your_note')}<textarea name="note">${E(sh.noteDraft??s.notes[sh.week]??'')}</textarea></label>`,I18n.t('msg_save_note'));
         case 'recoveries':return head(I18n.t('msg_recovery_copies'))+`<p class="small">${I18n.t('msg_export_data_saved_before_a_restore')}</p>`+archives.map(a=>`<div class="list-row"><span>${E(new Date(Number(a.time)).toLocaleString(I18n.locale,{dateStyle:'medium',timeStyle:'short',hourCycle:'h23'}))}</span>${link(I18n.t('msg_export'),'export-recovery',a.id,'page')}</div>`).join('');

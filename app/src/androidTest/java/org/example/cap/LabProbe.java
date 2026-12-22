@@ -14,6 +14,49 @@ public final class LabProbe extends Instrumentation {
         if (app instanceof Lang) created.countDown();
     }
     private String phase;
+    private String evaluate(android.webkit.WebView w,String code) throws Exception {
+        java.util.concurrent.ArrayBlockingQueue<String> response=new java.util.concurrent.ArrayBlockingQueue<>(1);
+        runOnMainSync(()->w.evaluateJavascript(code,v->response.offer(v==null?"null":v)));
+        return response.poll(10,java.util.concurrent.TimeUnit.SECONDS);
+    }
+    private void capture(Context c,android.webkit.WebView w,String name,String ready) throws Exception {
+        for(int i=0;i<80;i++){
+            if("true".equals(evaluate(w,ready))){
+                SystemClock.sleep(900);
+                android.graphics.Bitmap image=getUiAutomation().takeScreenshot();
+                try(java.io.OutputStream stream=c.openFileOutput(name+".png",0)){
+                    AlphaProbe.require(image.compress(android.graphics.Bitmap.CompressFormat.PNG,95,stream),"image");
+                }
+                image.recycle();
+                return;
+            }
+            SystemClock.sleep(200);
+        }
+        throw new AssertionError("Missing visual state "+name);
+    }
+    private void screens(Context c) throws Exception {
+        Activity a=startActivitySync(new Intent(c,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        java.lang.reflect.Field field=MainActivity.class.getDeclaredField("webView");
+        field.setAccessible(true);
+        android.webkit.WebView w=(android.webkit.WebView)field.get(a);
+        for(int n=0;n<100;n++){
+            if("true".equals(evaluate(w,"typeof window.capReminderOpen==='function'")))break;
+            SystemClock.sleep(200);
+        }
+        SystemClock.sleep(1800);
+        evaluate(w,"window.capReminderOpen('widget/screen')");
+        SystemClock.sleep(1400);
+        evaluate(w,"(()=>{const m=CapModel,d=m.today(); window.capUsageResult({labels:{'zen.probe':'Demo'},days:Array.from({length:7},(_,i)=>({date:m.plusDays(d,-i),partialStart:false,partialEnd:i===0,legacyMillis:60000*(40+i*7),buckets:[{packages:['zen.probe'],millis:60000*(40+i*7)}]}))});document.querySelector('[data-act=week-day][data-id='+JSON.stringify(d)+']')?.click()})()");
+        capture(c,w,"Overview","!!document.querySelector('[data-smart] .sm-status') && !!document.querySelector('[data-act=sm-app]')");
+        evaluate(w,"document.querySelector('[data-act=sm-app]').click()");
+        capture(c,w,"Application","!!document.querySelector('dialog[open] .sm-hero')");
+        evaluate(w,"window.capBack()");
+        SystemClock.sleep(800);
+        for(String tab:new String[]{"limits","web"}){
+            evaluate(w,"document.querySelector('[data-act=sm-tab][data-id="+tab+"]').click()");
+            capture(c,w,tab,"!!document.querySelector('[data-act=sm-tab][data-id="+tab+"][aria-pressed=true]') && !!document.querySelector('[data-smart] [data-act=sm-native]')");
+        }
+    }
     public void onCreate(Bundle b) {super.onCreate(b); phase=b.getString("phase"); start();}
     @Override public void onStart(){
         Bundle out = new Bundle();
@@ -34,6 +77,9 @@ public final class LabProbe extends Instrumentation {
                 AlphaProbe.test(this,page);
             } else if ("receipt".equals(phase)){
                 AlphaProbe.receipt(c);
+            } else if("screens".equals(phase)){
+                AlphaProbe.receipt(c);
+                screens(c);
             } else throw new AssertionError("Unknown phase");
             result=Activity.RESULT_OK;
             out.putString("stream","LAB_OK_"+phase+"\n");

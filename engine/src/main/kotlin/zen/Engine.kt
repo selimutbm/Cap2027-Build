@@ -5,6 +5,12 @@ import java.time.*
 enum class Mode { USAGE }
 enum class Source { USAGE, TIMER, SYSTEM }
 
+// Stable ledger key across membership, amount and enablement edits. Encoded by ZEN1.
+const val GLOBAL_ID="00000000-0000-4000-8000-000000000001"
+val Rule.global get()=id==GLOBAL_ID
+fun globalRule(packages:Set<String>,minutes:Int,enabled:Boolean=true)=
+    Rule(GLOBAL_ID,"Global daily limit",packages,enabled,0,null,minutes=minutes,schedules=emptyList())
+
 data class Rule(
     val id:String, val name:String, val apps:Set<String>,
     val enabled:Boolean=true, val waitSeconds:Int=10, val allowSeconds:Int?=300,
@@ -15,6 +21,8 @@ data class Rule(
     // Null represents the pre-0.6.4 format. An explicit empty list stays empty.
     val periods:List<BlockPeriod> get()=schedules ?: if(strict)listOf(BlockPeriod(start,end,days)) else emptyList()
     init {
+        if(global)require(minutes>0 && waitSeconds==0 && opens==0 && allowSeconds==null &&
+            !strict && periods.isEmpty() && days==127 && start==end)
         require(id.isNotBlank() && days in 1..127)
         require(waitSeconds in 0..86400 && (allowSeconds==null || allowSeconds in 1..86400))
         require(minutes in 0..1440 && opens in 0..9999 && start in 0..1439 && end in 0..1439)
@@ -223,6 +231,12 @@ class Engine(private val boot:Int, private val wall:()->ZonedDateTime={ZonedDate
             lastDailySecond && wait>0 -> DAILY_TIME_REACHED
             exhausted -> "Daily opening limit reached"
             else -> null
+        }
+        // A ceiling alone must never show a Continue prompt or mint a recorded grant.
+        // Re-evaluate the live shared balance on every sample, even for this passive lease.
+        if(reason==null && tracked.size==1 && tracked.first().global){
+            grants[pkg]=Lease(newId(),pkg,boot,null,ids,true)
+            return hide()
         }
         if(grants.remove(pkg)!=null)dirty=true
         val old=gate

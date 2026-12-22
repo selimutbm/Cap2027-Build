@@ -19,7 +19,7 @@ internal fun encode(config:Config)=JSONArray(config.rules.map { r ->
         r.opens,r.minutes,r.days,r.start,r.end,r.strict,
         JSONArray(r.periods.map { b -> JSONArray(listOf(b.start,b.end,b.days,b.enabled,b.name)) })))
 }).toString()
-private fun decode(json:String)=JSONArray(json).rows { a ->
+internal fun decode(json:String)=JSONArray(json).rows { a ->
     Rule(a.getString(0),a.getString(1),a.getJSONArray(2).strings(),a.getBoolean(3),a.getInt(4),
         if(a.isNull(5))null else a.getInt(5),a.getInt(6),a.getInt(7),a.getInt(8),a.getInt(9),a.getInt(10),a.getBoolean(11),
         a.optJSONArray(12)?.rows { b -> BlockPeriod(b.getInt(0),b.getInt(1),b.getInt(2),b.getBoolean(3),b.getString(4)) })

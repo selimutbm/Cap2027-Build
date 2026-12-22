@@ -5,13 +5,17 @@ bt="$ANDROID_HOME/build-tools/35.0.0"
 sdkmanager --install 'platforms;android-36' 'platforms;android-35' 'build-tools;35.0.0'
 python3 ci/fixtures.py
 node --test tests/*.test.cjs
-# Lower version of exactly this public fixture, using the same ephemeral debug identity.
-cp app/build.gradle /tmp/lab-original.gradle
-trap 'cp /tmp/lab-original.gradle app/build.gradle' EXIT
-sed -i -E 's/versionCode [0-9]+/versionCode 1/' app/build.gradle
-gradle --max-workers=2 :app:assembleDebug
-cp app/build/outputs/apk/debug/app-debug.apk /tmp/lower.apk
-cp /tmp/lab-original.gradle app/build.gradle
+# Pinned public Alpha, clean checkout. Both debug builds use the same ephemeral runner identity.
+alpha=ae6f0bfe01367b57570f504cf28d8b676f4e5944
+old=$(mktemp -d)
+git init -q "$old"
+git -C "$old" fetch --no-tags --depth=1 "https://github.com/${GITHUB_REPOSITORY:?}.git" "$alpha"
+git -C "$old" checkout --detach "$alpha"
+test "$(git -C "$old" rev-parse HEAD)" = "$alpha"
+(cd "$old" && python3 ci/fixtures.py && gradle --max-workers=2 :app:assembleDebug)
+cp "$old/app/build/outputs/apk/debug/app-debug.apk" /tmp/lower.apk
+"$bt/aapt" dump badging /tmp/lower.apk > /tmp/old-meta
+grep -F "package: name='org.example.cap.next' versionCode='34'" /tmp/old-meta
 gradle --max-workers=2 :engine:test :app:assembleRelease :app:assembleDebug :app:assembleDebugAndroidTest
 gradle --stop
 python3 - <<'PY'
