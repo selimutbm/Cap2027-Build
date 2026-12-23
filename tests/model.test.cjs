@@ -432,3 +432,39 @@ test('tabs, linked sheets and stored statistics round trip without exposing a wr
     assert.match(smart.detail(s,u,{type:'sm-group',id:'sample'}),/sm-app/);
     assert.deepEqual(plain(M.upgrade(plain(s)).usageDays),plain(s.usageDays));
 });
+
+// Implicit touch capture is transferred from a child to the dock after crossing the drag threshold.
+const gestureCode=fs.readFileSync(path.join(sources,'gestures.js'),'utf8');
+function simulate(reduced=false){
+ const listeners={},calls=[],style={},classes=()=>({add(){},remove(){}});
+ const list=[0,1,2].map(n=>({classList:classes(),isConnected:true,click(){calls.push(n)},hasAttribute(){return n===0},
+    getBoundingClientRect:()=>({left:80*n,right:80*(n+1)}),closest(){return this}}));
+ const nav={dataset:{},querySelectorAll:s=>s==='button'?list:[],classList:classes(),style:{removeProperty:k=>delete style[k],setProperty:(k,v)=>style[k]=v},setPointerCapture(){},addEventListener:(k,fn)=>listeners[k]=fn};
+ vm.runInNewContext(gestureCode+';CapGestures.scrub')(nav,()=>reduced);
+ function event(type,x,y=20,target=nav){
+    listeners[type]({type,pointerId:1,isPrimary:true,button:0,target,clientX:x,clientY:y});
+ }
+ event('pointerdown',30,20,list[0]);
+ return {calls,event,style,list};
+}
+test('dock releases once at the final destination after touch capture transfers from a child',()=>{
+ const {calls,event,list}=simulate();
+ event('pointermove',110);
+ event('lostpointercapture',110,20,list[0]);
+ event('pointermove',185);
+ assert.deepEqual(calls,[]);
+ event('pointerup',185);event('lostpointercapture',185);
+ assert.deepEqual(calls,[2]);
+});
+test('vertical cancellation and pointer cancellation never navigate',()=>{
+ for(const type of ['pointerup','pointercancel']){
+    const {calls,event}=simulate();
+    event('pointermove',100);if(type==='pointerup')event('pointermove',170,140);
+    event(type,170);assert.deepEqual(calls,[]);
+ }
+});
+test('reduced motion still allows drag selection without translating the marker',()=>{
+ const {calls,event,style}=simulate(true);
+ event('pointermove',160);assert.equal(style['--dx'],undefined);event('pointerup',160);
+ assert.deepEqual(calls,[2]);
+});

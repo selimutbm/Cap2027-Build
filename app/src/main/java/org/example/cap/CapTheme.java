@@ -47,6 +47,42 @@ final class CapTheme {
 
     private int color(String day, String night) { return Color.parseColor(light ? day : night); }
 
+    android.app.AlertDialog.Builder dialog(Activity owner){
+        return new android.app.AlertDialog.Builder(owner){
+            @Override public android.app.AlertDialog show(){
+                android.app.AlertDialog alert=super.show();
+                finishDialog(alert);
+                return alert;
+            }
+        };
+    }
+
+    void finishDialog(android.app.AlertDialog alert){
+        android.view.Window window=alert.getWindow();
+        if(window==null)return;
+        float density=window.getDecorView().getResources().getDisplayMetrics().density;
+        android.graphics.drawable.GradientDrawable shape=new android.graphics.drawable.GradientDrawable();
+        shape.setColor(surface);
+        shape.setCornerRadius(26*density);
+        window.setBackgroundDrawable(new android.graphics.drawable.InsetDrawable(shape,Math.round(12*density)));
+        for(int id:new int[]{android.app.AlertDialog.BUTTON_POSITIVE,android.app.AlertDialog.BUTTON_NEGATIVE}){
+            android.widget.Button b=alert.getButton(id);
+            if(b!=null){
+                b.setAllCaps(false);b.setTypeface(body,Typeface.BOLD);
+                b.setTextColor(id==android.app.AlertDialog.BUTTON_POSITIVE?accent:muted);
+            }
+        }
+        enter(window.getDecorView());
+    }
+
+    static void enter(View view){
+        if(!android.animation.ValueAnimator.areAnimatorsEnabled())return;
+        view.setTranslationY(view.getResources().getDisplayMetrics().density*16);
+        view.setAlpha(.5f);
+        view.animate().translationY(0).alpha(1).setDuration(245)
+            .setInterpolator(new android.view.animation.PathInterpolator(.2f,.8f,.2f,1.08f)).start();
+    }
+
     void apply(Activity activity) {
         activity.setTheme(light ? android.R.style.Theme_Material_Light_NoActionBar
                 : android.R.style.Theme_Material_NoActionBar);

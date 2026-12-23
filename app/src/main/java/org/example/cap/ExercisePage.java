@@ -295,7 +295,7 @@ final class ExercisePage {
         if(stats.profile.load){
             LinearLayout row=ui.row();
             row.addView(label(stats.pair?Lang.s(R.string.msg_per_dumbbell):stats.profile==Profile.ASSISTED?Lang.s(R.string.msg_assistance):Lang.s(R.string.msg_performance),18,ui.colors.ink),flex());
-            row.addView(ui.button("ⓘ",Lang.s(R.string.msg_how_performance_is_calculated),()->new AlertDialog.Builder(ui)
+            row.addView(ui.button("ⓘ",Lang.s(R.string.msg_how_performance_is_calculated),()->ui.colors.dialog(ui)
                     .setTitle(Lang.s(R.string.msg_performance))
                     .setMessage(Lang.s(R.string.msg_actual_best_set_with_at_least_this_many_reps)
                         +(usesRm()?Lang.s(R.string.msg_n_nbrzycki_weight_36_37_reps_for_210_reps_es):"")

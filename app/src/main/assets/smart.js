@@ -204,7 +204,7 @@ function content(s,u){
  const rows=r.rules.filter(x=>!x.global).map(x=>row(c,x)).join('');
  return panel(open('apps:',T('App protection','Protection'),r.running?stateText(true):r.enabled?T('Check access','Vérifier les accès'):stateText(false))+
     (g?row(c,g):open('global:',T('Global daily limit','Plafond quotidien'),stateText(false))))+
-    V.sectionHead(T('Rules','Règles'),V.round('plus',T('Add rule','Ajouter une règle'),'sm-native','new:'))+
+    V.sectionHead(T('Rules','Règles'),rows?V.round('plus',T('Add rule','Ajouter une règle'),'sm-native','new:'):'')+
     (rows?panel(rows):native('new:',T('Create your first rule','Créer une première règle')))+
     panel(open('strict:','Strict Mode',stateText(r.strict),T('PIN & advanced protection','PIN et protection avancée')))+opts;
 }

@@ -72,7 +72,7 @@ public final class WidgetSetup extends Activity {
         Button b=new Button(this);b.setText(text);b.setAllCaps(false);b.setTextSize(15);
         b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(dp(6),0,dp(6),0);
         b.setTypeface(colors.body,Typeface.BOLD);b.setTextColor(active?colors.onAccent:colors.accent);
-        GradientDrawable bg=new GradientDrawable();bg.setCornerRadius(dp(15));
+        GradientDrawable bg=new GradientDrawable();bg.setCornerRadius(dp(22));
         bg.setColor(active?colors.accent:colors.surface);b.setBackground(bg);return b;
     }
     private void heading(int key){
@@ -82,7 +82,7 @@ public final class WidgetSetup extends Activity {
         heading(label);
         Button b=button(names[index]+"   ⌄",false);b.setTag("choose-"+label);
         b.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);b.setPadding(dp(16),dp(8),dp(16),dp(8));
-        b.setOnClickListener(v->new AlertDialog.Builder(this).setTitle(s(label)).setSingleChoiceItems(names,index,(d,i)->{
+        b.setOnClickListener(v->colors.dialog(this).setTitle(s(label)).setSingleChoiceItems(names,index,(d,i)->{
             d.dismiss();onChange.accept(i);render();
         }).show());body.addView(b,-1,-2);
     }
@@ -97,7 +97,7 @@ public final class WidgetSetup extends Activity {
             if(screen!=preview||screen.getWidth()<1)return;
             int width=Math.round(screen.getWidth()/getResources().getDisplayMetrics().density);
             var rv=new WidgetLayout(this,id,data,o).render(width,161,getResources().getDisplayMetrics().density);
-            View v=rv.apply(this,screen);screen.addView(v,-1,-1);
+            View v=rv.apply(this,screen);screen.addView(v,-1,-1);CapTheme.enter(v);
             // Preview taps are inert, especially the shortcut that starts a workout.
             View shield=new View(this);shield.setClickable(true);screen.addView(shield,-1,-1);
             screen.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);

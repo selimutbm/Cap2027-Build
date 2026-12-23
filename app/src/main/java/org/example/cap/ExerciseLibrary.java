@@ -153,7 +153,7 @@ final class ExerciseLibrary {
         hideKeyboard();
         LinearLayout box=ui.column();box.setPadding(ui.dp(6),ui.dp(6),ui.dp(6),ui.dp(6));
         PopupWindow menu=new PopupWindow(box,Math.min(ui.dp(242),ui.root.getWidth()-ui.dp(32)),WRAP_CONTENT,true);
-        menu.setBackgroundDrawable(ui.shape(c.surface,16));menu.setElevation(ui.dp(10));menu.setOutsideTouchable(true);
+        menu.setBackgroundDrawable(ui.shape(c.surface,16));menu.setElevation(ui.dp(6));menu.setOutsideTouchable(true);
         for(int i=0;i<SORTS.length;i++){
             int mode=i;
             Button b=ui.button(Lang.label(SORTS[i]),Lang.label(SORTS[i]),()->{sort=mode;menu.dismiss();refresh(true);});
@@ -169,7 +169,7 @@ final class ExerciseLibrary {
         Set<String> body=new HashSet<>(groups),kind=new HashSet<>(types);
         Dialog dialog=new Dialog(ui);dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout box=ui.column();box.setPadding(ui.dp(16),ui.dp(16),ui.dp(16),ui.dp(8));
-        box.setBackground(ui.shape(c.surface,22));
+        box.setBackground(ui.shape(c.surface,26));
         TextView title=ui.text("",22,c.ink);box.addView(title);
         Runnable count=()->title.setText(Lang.s(R.string.msg_filters)+index.select(query,favorites,body,kind,0).size()+")");
         count.run();
@@ -192,7 +192,7 @@ final class ExerciseLibrary {
         actions.addView(ok,new LinearLayout.LayoutParams(ui.dp(98),WRAP_CONTENT));box.addView(actions);
         dialog.setContentView(box);
         Window window=dialog.getWindow();window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        dialog.show();window.setLayout(width,WRAP_CONTENT);
+        dialog.show();window.setLayout(width,WRAP_CONTENT);CapTheme.enter(box);
     }
     private void section(LinearLayout parent,String name,String[] choices,Set<String> selected,
                          int width,Runnable count,List<Button> chips){

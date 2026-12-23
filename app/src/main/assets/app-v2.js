@@ -123,7 +123,7 @@ function chrome(){
         nv.innerHTML=V.nav(active);nv.dataset.active=active;
         const next=nv.querySelector('[aria-current] .nav-mark');
         if(marker&&next&&!reduced()){
-            const dx=marker.left-next.getBoundingClientRect().left;
+            const dx=nv.dataset.dragged?0:marker.left-next.getBoundingClientRect().left;
             next.animate([{transform:'translateX('+dx+'px) scaleX(1.09)'},{transform:'translateX(0)'}],{duration:285,easing:spring,pseudoElement:'::before'});
             next.firstElementChild.animate([{transform:'scale(.82)'},{transform:'scale(1.12)',offset:.66},{transform:'scale(1)'}],{duration:265});
         }}
@@ -264,6 +264,7 @@ function go(page){
     if(!['home','goals','weight','habits','screen','month','nutrition','settings'].includes(page))return;
     scrollPositions.set(ui.page,scroll.scrollTop);
     const direction=Math.sign(order.indexOf(page)-order.indexOf(ui.page));
+    if(page==='screen'&&ui.page!=='screen')ui.smTab='overview';
     closeSheet(true,false);ui.page=page;draw();
     enter(view,direction*34);
     scroll.scrollTop=scrollPositions.get(page)||0;view.focus({preventScroll:true});flushNative();
@@ -421,7 +422,7 @@ function countToday(hid,delta){
     });
     if(changed){const h=M.habitDefs.find(x=>x.id===hid),c=[...view.querySelectorAll('[data-count-for]')].find(n=>n.dataset.countFor===hid);
         if(c){c.closest('.activity-row').classList.toggle('is-complete',M.weekly(state,hid,d)>=(state.habitTargets[hid]||h.target));c.textContent=M.weekly(state,hid,d)+' / '+(state.habitTargets[hid]||h.target);c.classList.remove('changed-value');void c.offsetWidth;c.classList.add('changed-value');}
-        notice(delta>0?I18n.t('msg_activity_added'):I18n.t('msg_activity_removed'));}
+    }
     else if(delta<0)notice(I18n.t('msg_nothing_to_remove_today'));
 }
 function showEdit(g){
@@ -744,7 +745,7 @@ function commitSwipe(page,panel){
 }
 CapGestures.scrub($('#navigation'),reduced);
 const motion=CapGestures.sheetMotion(dialog,$('#sheet-shade'),back,reduced);
-const pager=CapGestures.install({stage,dialog,ui,section,prepare,commit:commitSwipe,rest:flushNative,position:page=>scroll.scrollTop-(scrollPositions.get(page)||0),reduced});
+const pager=CapGestures.install({stage,dialog,ui,section,go,prepare,commit:commitSwipe,rest:flushNative,position:page=>scroll.scrollTop-(scrollPositions.get(page)||0),reduced});
 function navigateReminder(key){
     if(!state)return;
     const id=key.slice(key.indexOf('/')+1);

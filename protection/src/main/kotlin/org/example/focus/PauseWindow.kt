@@ -59,7 +59,7 @@ internal class PauseWindow(private val ctx:Context) {
              icon:android.graphics.drawable.Drawable=ctx.packageManager.getApplicationIcon(pkg)) {
         if(host==null)removeOverlay()
         val frame=FrameLayout(ctx).apply {
-            setBackgroundColor(Color.parseColor("#102F2B"))
+            setBackgroundColor(Color.parseColor("#132F2A"))
             importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_YES
         }
         // The opaque root paints through the gesture strip. Only the controls are inset.
@@ -98,7 +98,7 @@ internal class PauseWindow(private val ctx:Context) {
         if(gate.blockLabel!=null){
             panel.addView(object:View(ctx){
                 val line=Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color=Color.parseColor("#D9F9AC")
+                    color=Color.parseColor("#DCF4AC")
                     style=Paint.Style.STROKE
                     strokeWidth=dp(3).toFloat()
                     strokeCap=Paint.Cap.ROUND
@@ -113,7 +113,7 @@ internal class PauseWindow(private val ctx:Context) {
                     canvas.drawLine(24f,30f,24f,34f,line)
                 }
             },LinearLayout.LayoutParams(dp(46),dp(46)).apply{topMargin=dp(36)})
-            text(gate.blockLabel.orEmpty(),23,"#D9F9AC",14).setTypeface(null,Typeface.BOLD)
+            text(gate.blockLabel.orEmpty(),23,"#DCF4AC",14).setTypeface(null,Typeface.BOLD)
         }
         if(budget!=null){
             val diameter=minOf(dp(210),ctx.resources.displayMetrics.widthPixels-dp(60)).coerceAtLeast(dp(120))
@@ -125,7 +125,7 @@ internal class PauseWindow(private val ctx:Context) {
                     strokeCap=Paint.Cap.ROUND
                 }
                 val track=Color.parseColor("#295049")
-                val leaf=Color.parseColor("#D9F9AC")
+                val leaf=Color.parseColor("#DCF4AC")
                 override fun onDraw(canvas:Canvas){
                     val pad=stroke.strokeWidth/2+1f
                     stroke.color=track
@@ -139,7 +139,7 @@ internal class PauseWindow(private val ctx:Context) {
                 gravity=Gravity.CENTER
                 addView(TextView(ctx).apply {
                     text=budget.value; gravity=Gravity.CENTER; includeFontPadding=false
-                    setTextColor(Color.parseColor("#D9F9AC")); setTypeface(null,Typeface.BOLD)
+                    setTextColor(Color.parseColor("#DCF4AC")); setTypeface(null,Typeface.BOLD)
                     maxLines=1
                     setAutoSizeTextTypeUniformWithConfiguration(18,60,1,android.util.TypedValue.COMPLEX_UNIT_SP)
                 },LinearLayout.LayoutParams(-1,dp(76)))
@@ -249,7 +249,7 @@ fun duration(seconds:Int):String = when {
 
 /** Draw only during the live wait. The same monotonic deadline gates touch and pixels. */
 private class WaitButton(ctx:Context,private val gate:Gate,private val caption:String,private val completed:(View,Long)->Unit):Button(ctx),Choreographer.FrameCallback {
-    private val fill=Paint().apply { color=Color.parseColor("#D9F9AC") }
+    private val fill=Paint().apply { color=Color.parseColor("#DCF4AC") }
     private val glow=Paint()
     private val ink=Color.parseColor("#123831")
     private val labelPaint=Paint(Paint.ANTI_ALIAS_FLAG).apply {

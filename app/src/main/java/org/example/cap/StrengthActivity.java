@@ -382,7 +382,7 @@ public final class StrengthActivity extends Activity {
         List<String> current=Arrays.asList(value[0].split(","));
         boolean[] selected=new boolean[names.length];
         for(int i=0;i<names.length;i++) selected[i]=current.contains(names[i]);
-        new AlertDialog.Builder(this).setTitle(title).setMultiChoiceItems(Lang.labels(names),selected,(d,i,on) -> selected[i]=on)
+        colors.dialog(this).setTitle(title).setMultiChoiceItems(Lang.labels(names),selected,(d,i,on) -> selected[i]=on)
                 .setNegativeButton(Lang.s(R.string.msg_cancel),null).setPositiveButton(Lang.s(R.string.msg_apply),(d,w) -> {
                     List<String> result=new ArrayList<>();
                     for(int i=0;i<names.length;i++) if(selected[i]) result.add(names[i]);
@@ -418,7 +418,7 @@ public final class StrengthActivity extends Activity {
     private record RoutineList(List<Folder> folders,List<Routine> routines) {}
 
     private void editFolder(Folder folder) {
-        new AlertDialog.Builder(this).setTitle(folder.name()).setItems(new String[]{Lang.s(R.string.msg_rename),Lang.s(R.string.msg_delete)},(d,i) -> {
+        colors.dialog(this).setTitle(folder.name()).setItems(new String[]{Lang.s(R.string.msg_rename),Lang.s(R.string.msg_delete)},(d,i) -> {
             if(i==0){
                 EditText name=field(Lang.s(R.string.msg_name),folder.name());
                 dialog(Lang.s(R.string.msg_rename_folder),name,() -> {
@@ -465,7 +465,7 @@ public final class StrengthActivity extends Activity {
         load(store::routines,routines -> {
             if(routines.isEmpty()){message(Lang.s(R.string.msg_no_templates_to_update));return;}
             String[] names=routines.stream().map(Routine::name).toArray(String[]::new);
-            new AlertDialog.Builder(this).setTitle(Lang.s(R.string.msg_update_template)).setItems(names,(d,i) ->
+            colors.dialog(this).setTitle(Lang.s(R.string.msg_update_template)).setItems(names,(d,i) ->
                     confirm((Lang.s(R.string.msg_update)+" ")+names[i]+" » ?", Lang.s(R.string.msg_completed_sets_will_become_your_new_targets),
                             () -> load(() -> store.saveRoutine(routines.get(i).id(),routines.get(i).folder(),names[i],
                                     workout.note(),workout.items(),true),key -> message(Lang.s(R.string.msg_template_updated))))).show();
@@ -505,7 +505,7 @@ public final class StrengthActivity extends Activity {
     }
 
     private void historyDay(String exercise,LocalDate day) {
-        load(() -> StrengthProgress.day(store,exercise,day), entries -> new AlertDialog.Builder(this)
+        load(() -> StrengthProgress.day(store,exercise,day), entries -> colors.dialog(this)
                 .setTitle(day.toString()).setItems(entries.stream().map(Entry::name).toArray(String[]::new),
                         (dialog,which) -> open(() -> workout(entries.get(which).id()))).show());
     }
@@ -670,31 +670,19 @@ public final class StrengthActivity extends Activity {
         });
     }
     void confirm(String title,String info,Runnable action) {
-        AlertDialog confirm=new AlertDialog.Builder(this).setTitle(title).setMessage(info).setNegativeButton(Lang.s(R.string.msg_cancel),null)
+        colors.dialog(this).setTitle(title).setMessage(info).setNegativeButton(Lang.s(R.string.msg_cancel),null)
                 .setPositiveButton(Lang.s(R.string.msg_confirm),(d,w) -> action.run()).show();
-        styleDialog(confirm);
+
     }
     void dialog(String title,View form,Runnable save) {
         ScrollView content=new ScrollView(this);content.addView(form);
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(title).setView(content)
+        AlertDialog dialog=colors.dialog(this).setTitle(title).setView(content)
                 .setNegativeButton(Lang.s(R.string.msg_cancel),null).setPositiveButton(Lang.s(R.string.msg_save),null).create();
         dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             try{save.run();dialog.dismiss();}catch(RuntimeException failure){message(failure.getMessage());}
         }));
         dialog.show();
-        styleDialog(dialog);
-    }
-    private void styleDialog(AlertDialog dialog){
-        if(dialog.getWindow()!=null){
-            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.InsetDrawable(shape(colors.surface,26),dp(12)));
-        }
-        for(int id:new int[]{AlertDialog.BUTTON_POSITIVE,AlertDialog.BUTTON_NEGATIVE}){
-            Button b=dialog.getButton(id);
-            if(b!=null){
-                b.setAllCaps(false);b.setTypeface(colors.body,android.graphics.Typeface.BOLD);
-                b.setTextColor(id==AlertDialog.BUTTON_POSITIVE?colors.accent:colors.muted);
-            }
-        }
+        colors.finishDialog(dialog);
     }
     void message(String text) {Toast.makeText(this,text==null?Lang.s(R.string.msg_action_unavailable):Lang.label(text),Toast.LENGTH_SHORT).show();}
 

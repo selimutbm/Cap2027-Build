@@ -34,15 +34,15 @@ final class StrengthRestPanel {
     StrengthRestPanel(StrengthActivity ui,String session) {
         this.ui=ui;this.session=session;
         view=ui.column();
-        view.setBackgroundColor(ui.colors.surface);
+        view.setBackground(ui.shape(ui.colors.surface,20));
         view.setPadding(ui.dp(12),ui.dp(4),ui.dp(12),ui.dp(4));
         label=ui.text("",26,ui.colors.ink);
-        label.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        label.setTypeface(ui.colors.body,android.graphics.Typeface.BOLD);
         label.setFontFeatureSettings("tnum");
         label.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
         view.addView(label);
         bar=new android.widget.FrameLayout(ui);
-        bar.setBackgroundColor((ui.colors.accent & 0x00ffffff) | 0x30000000);
+        bar.setBackground(ui.shape((ui.colors.accent & 0x00ffffff) | 0x30000000,4));bar.setClipToOutline(true);
         fill=new android.view.View(ui);
         fill.setBackgroundColor(ui.colors.accent);
         fill.setPivotX(0);

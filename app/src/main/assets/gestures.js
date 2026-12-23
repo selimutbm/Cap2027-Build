@@ -1,10 +1,11 @@
 /* Only the handle owns vertical sheet drags. Horizontally scrollable charts
    retain their native scrolling, including WebView momentum and tap cancellation. */
 const CapGestures=(()=>{
-function install({stage,dialog,ui,section,prepare,commit,position,rest,reduced}){
+function install({stage,dialog,ui,section,go,prepare,commit,position,rest,reduced}){
  const topics=['weight','habits','screen','month'];
  const track=stage.querySelector('#pager-track'),sections=document.querySelector('#sections');
  const panels=new Map();
+ const primary={home:['','goals'],goals:['home','weight'],settings:['home','']};
  let page=null,frame=0,warm=0,animation=null,indicatorAnimation=null,blockClick=false;
  const transform=x=>'translate3d('+x+'px,0,0)';
  function panelFor(topic){
@@ -18,7 +19,7 @@ function install({stage,dialog,ui,section,prepare,commit,position,rest,reduced})
    cancelAnimationFrame(frame);frame=0;
    if(animation){animation.onfinish=null;animation.cancel();animation=null;}
    if(indicatorAnimation){indicatorAnimation.cancel();indicatorAnimation=null;}
-   if(page?.cursor)page.cursor.style.transform='translateX('+page.index*100+'%)';
+   if(page?.cursor&&!page.primary)page.cursor.style.transform='translateX('+page.index*100+'%)';
    for(const panel of panels.values())if(panel.el.classList.contains('neighbor'))panel.el.remove();
    if(page)queueMicrotask(rest);
    page=null;track.style.opacity='';track.style.transform='';stage.style.minHeight='';stage.classList.remove('paging');sections.classList.remove('paging');
@@ -27,6 +28,7 @@ function install({stage,dialog,ui,section,prepare,commit,position,rest,reduced})
    reset();cancelWarm();panels.clear();
    const index=topics.indexOf(ui.page);
    stage.toggleAttribute('data-tracking',index>=0);
+   stage.toggleAttribute('data-primary',!!primary[ui.page]);
    if(index<0)return;
    const warmPages=()=>{warm=0;
      for(const neighbor of [topics[index-1],topics[index+1]])if(neighbor)panelFor(neighbor);
@@ -35,9 +37,9 @@ function install({stage,dialog,ui,section,prepare,commit,position,rest,reduced})
  }
  function paint(){
    frame=0;if(!page)return;
-   if(page.inDetail){
+   if(page.inDetail||page.primary){
       track.style.transform=transform(page.offset);
-      track.style.opacity=String(1-Math.max(0,page.offset/page.width)*.8);
+      track.style.opacity=String(1-Math.abs(page.offset/page.width)*.8);
       return;
    }
    track.style.transform=transform(page.offset);
@@ -47,12 +49,13 @@ function install({stage,dialog,ui,section,prepare,commit,position,rest,reduced})
    if(!e.isPrimary||e.button!==0)return;
    blockClick=false;
    const index=topics.indexOf(ui.page);
-   if(page||index<0||dialog.open||e.clientX<25||e.clientX>innerWidth-25||
+   if(page||(index<0&&!primary[ui.page])||dialog.open||e.clientX<25||e.clientX>innerWidth-25||
      e.target.closest('.date-pager,.week-chart,#weight-plot,input,textarea,select,[contenteditable],.segments'))return;
-   page={inDetail:ui.page==='screen'&&ui.smTab&&ui.smTab!=='overview',id:e.pointerId,x:e.clientX,y:e.clientY,index,width:track.clientWidth,offset:0,
+   page={primary:primary[ui.page],inDetail:ui.page==='screen'&&ui.smTab&&ui.smTab!=='overview',id:e.pointerId,x:e.clientX,y:e.clientY,index,width:track.clientWidth,offset:0,
          lastX:e.clientX,lastTime:e.timeStamp,velocity:0,cursor:sections.querySelector('.tab-cursor')};
  });
  function mount(index){
+   if(page.primary)return;
    const visible=stage.closest('#scroll').getBoundingClientRect().bottom-stage.getBoundingClientRect().top;
    stage.style.minHeight=Math.max(0,visible)+'px';
    // Only horizontal drags need neighbors. At the bottom, minHeight plus
@@ -78,7 +81,7 @@ function install({stage,dialog,ui,section,prepare,commit,position,rest,reduced})
      page.velocity=.35*page.velocity+.65*velocity;page.lastX=e.clientX;page.lastTime=e.timeStamp;
    }
    const bounded=Math.max(-page.width,Math.min(page.width,dx));
-   page.offset=page.inDetail?(bounded>0?bounded*.72:bounded*.10):topics[page.index-Math.sign(dx)]?bounded:bounded*.14;
+   page.offset=page.primary?bounded*(page.primary[dx>0?0:1] ? .60 : .10):page.inDetail?(bounded>0?bounded*.72:bounded*.10):topics[page.index-Math.sign(dx)]?bounded:bounded*.14;
    if(!frame)frame=requestAnimationFrame(paint);
  });
  function settle(e){
@@ -88,12 +91,13 @@ function install({stage,dialog,ui,section,prepare,commit,position,rest,reduced})
    const {width,index,offset,cursor}=page,dir=Math.sign(offset),dest=topics[index-dir];
    const speed=e.timeStamp-page.lastTime>100?0:page.velocity*dir;
    const advance=e.type==='pointerup'&&dest&&(Math.abs(offset)>width*.30||Math.abs(offset)>25&&speed>.48);
-   if(page.inDetail){
-     const leave=e.type==='pointerup'&&(offset>width*.21||offset>20&&dir>0&&speed>.48);
+   if(page.inDetail||page.primary){
+     const next=page.primary?page.primary[dir>0?0:1]:dir>0?'overview':'';
+     const leave=next&&e.type==='pointerup'&&(Math.abs(offset)>width*.19||Math.abs(offset)>18&&speed>.48);
      page.id=null;blockClick=true;
-     animation=track.animate([{transform:transform(offset),opacity:track.style.opacity},{transform:transform(leave?width:0),opacity:leave?0:1}],
+     animation=track.animate([{transform:transform(offset),opacity:track.style.opacity},{transform:transform(leave?dir*width:0),opacity:leave?0:1}],
        {duration:reduced()?0:leave?160:210,easing:'cubic-bezier(.2,.76,.22,1)'});
-     animation.onfinish=()=>{reset();if(leave)section('overview');};
+     animation.onfinish=()=>{reset();if(leave){if(next==='overview')section(next);else go(next);}};
      return;
    }
    const end=advance?dir*width:0;
@@ -159,7 +163,7 @@ function sheetMotion(dialog,shade,back,reduced){
    if(drag?.id!==e.pointerId)return;
    const dy=e.clientY-drag.start;drag.dy=dy;
    if(Math.abs(dy)>6)suppressTap=true;
-   const y=drag.from.y+dy<0?Math.max(-12,(drag.from.y+dy)*.12):drag.from.y+dy;
+   const y=drag.from.y+dy<0?0:drag.from.y+dy;
    place(y,Math.min(1,Math.max(0,drag.from.opacity-(y-drag.from.y)/drag.height)));
  });
  function release(e){
@@ -207,12 +211,16 @@ function scrub(nav,reduced){
  });
  function finish(e){
     if(drag?.id!==e.pointerId)return;
-    const button=drag.active&&drag.hit?.btn;cancelClick=!!drag.active;reset();
-    if(button&&e.type==='pointerup'&&button.isConnected)button.click();
+    const button=drag.active&&Math.abs(e.clientY-drag.y)<58&&drag.items.find(({box})=>e.clientX>=box.left&&e.clientX<box.right)?.btn;
+    cancelClick=!!drag.active;reset();
+    if(button&&e.type==='pointerup'&&button.isConnected){
+       nav.dataset.dragged='yes';
+       try{button.click();}finally{delete nav.dataset.dragged;}
+    }
  }
  nav.addEventListener('pointerup',finish);
  nav.addEventListener('pointercancel',finish);
- nav.addEventListener('lostpointercapture',finish);
+ nav.addEventListener('lostpointercapture',e=>{if(e.target===nav)finish(e);});
  nav.addEventListener('click',e=>{if(cancelClick&&e.detail){cancelClick=false;e.stopImmediatePropagation();e.preventDefault();}},true);
 }
 return {install,sheetMotion,scrub};

@@ -102,7 +102,7 @@ final class WorkoutEditor {
                 Button finish=ui.button(Lang.s(R.string.msg_finish_terminer),Lang.s(R.string.msg_finish_workout),this::recap);
                 finish.setTextColor(ui.colors.onAccent);finish.setBackground(ui.buttonBackground(ui.colors.accent));
                 ui.bar.addView(finish);
-                ui.bar.addView(ui.button("•••",Lang.s(R.string.msg_workout_options),()->new AlertDialog.Builder(ui)
+                ui.bar.addView(ui.button("•••",Lang.s(R.string.msg_workout_options),()->ui.colors.dialog(ui)
                     .setItems(new String[]{Lang.s(R.string.msg_name_and_notes),Lang.s(R.string.msg_discard_workout)},(d,i)->{
                         if(i==0)editDescription();
                         else ui.confirm(Lang.s(R.string.msg_discard_workout_abandonner_la_se),Lang.s(R.string.msg_this_workout_will_be_removed_from_your_log),()->close(false,null));
@@ -282,7 +282,7 @@ final class WorkoutEditor {
     private void itemMenu(Item item,int index) {
         String[] options=draft==null?new String[]{"Historique","Records","Notes, repos et superset","Remplacer",
                 "Monter","Descendre","Retirer"}:new String[]{"Notes, repos et superset","Remplacer","Monter","Descendre","Retirer"};
-        new AlertDialog.Builder(ui).setTitle(Lang.exercise(item.exercise())).setItems(Lang.labels(options),(dialog,i) -> {
+        ui.colors.dialog(ui).setTitle(Lang.exercise(item.exercise())).setItems(Lang.labels(options),(dialog,i) -> {
             switch(options[i]){
                 case "Historique": ui.showExercise(item.exercise(),1);break;
                 case "Records": ui.showExercise(item.exercise(),3);break;
@@ -542,7 +542,7 @@ final class WorkoutEditor {
         private void menu(){
             String[] options=draft==null?new String[]{"Type","Effort et poids corporel","Utiliser la proposition","Monter","Descendre","Retirer"}
                     :new String[]{"Type","Monter","Descendre","Retirer"};
-            new AlertDialog.Builder(ui).setTitle(Lang.s(R.string.msg_set)).setItems(Lang.labels(options),(d,i) -> {
+            ui.colors.dialog(ui).setTitle(Lang.s(R.string.msg_set)).setItems(Lang.labels(options),(d,i) -> {
                 switch(options[i]){
                     case "Type": selectKind();break;
                     case "Effort et poids corporel": effort();break;
@@ -557,7 +557,7 @@ final class WorkoutEditor {
         private void selectKind(){
             Kind[] kinds=Kind.values();
             String[] names=java.util.Arrays.stream(kinds).map(k->Lang.label(k.toString())).toArray(String[]::new);
-            new AlertDialog.Builder(ui).setTitle(Lang.s(R.string.msg_set_type)).setItems(names,(d,i) -> {
+            ui.colors.dialog(ui).setTitle(Lang.s(R.string.msg_set_type)).setItems(names,(d,i) -> {
                 try {
                     if(draft==null)persist(read(),null,kinds[i]);
                     else {kind=kinds[i];draftValue(read());draft.dirty=true;label.setText(indexLabel());}

@@ -1007,7 +1007,7 @@ class LinkCheckActivity: ComponentActivity() {
                 Column(Modifier.fillMaxSize().background(bg).safeDrawingPadding().padding(28.dp),
                     horizontalAlignment=Alignment.CenterHorizontally){
                     Spacer(Modifier.weight(1f))
-                    Text("ZEN2027",fontWeight=FontWeight.Bold,letterSpacing=3.sp,color=jade)
+                    Text("CAP2027",fontWeight=FontWeight.Bold,letterSpacing=3.sp,color=jade)
                     Spacer(Modifier.height(32.dp))
                     val accent=jade
                     if(rule!=null)Canvas(Modifier.size(92.dp)){

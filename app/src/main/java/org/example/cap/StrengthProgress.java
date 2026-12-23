@@ -72,7 +72,7 @@ final class StrengthProgress {
 
     static void render(StrengthActivity ui,String exercise) {
         ui.layout(exercise==null?Lang.s(R.string.msg_progress_progression):Lang.s(R.string.msg_performance));
-        ui.bar.addView(ui.button("ⓘ",Lang.s(R.string.msg_calculations),()->new android.app.AlertDialog.Builder(ui)
+        ui.bar.addView(ui.button("ⓘ",Lang.s(R.string.msg_calculations),()->ui.colors.dialog(ui)
             .setTitle(Lang.s(R.string.msg_metrics)).setMessage(Lang.s(R.string.msg_training_volume_external_weight_reps_excludi))
             .setPositiveButton(Lang.s(R.string.msg_close),null).show()));
         if(exercise==null)ui.action(ui.body,Lang.s(R.string.msg_choose_exercise),false,
@@ -324,7 +324,7 @@ final class StrengthProgress {
         });
         ui.action(ui.body,Lang.s(R.string.msg_link_a_2027_goal),false,() -> ui.load(() -> StrengthInsights.goals(ui),goals -> {
             String[] options=StrengthActivity.withAll(Lang.s(R.string.msg_none),goals.stream().map(StrengthInsights.Goal::title).toArray(String[]::new));
-            new android.app.AlertDialog.Builder(ui).setTitle(Lang.s(R.string.msg_linked_goal)).setItems(options,(dialog,i) ->
+            ui.colors.dialog(ui).setTitle(Lang.s(R.string.msg_linked_goal)).setItems(options,(dialog,i) ->
                     ui.run(() -> ui.store.preferenceSet("goal",i==0?"":goals.get(i-1).id()),
                             () -> ui.message(i==0?Lang.s(R.string.msg_goal_unlinked):Lang.s(R.string.msg_goal_linked_to_analysis)),null)).show();
         }));

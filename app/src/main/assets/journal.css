@@ -1521,7 +1521,7 @@ h2,.section-head h2{font-size:1.15rem;letter-spacing:-.03em;font-weight:650}
 .brand .icon{width:26px;height:26px;flex:none}
 .brand span{line-height:1.22}
 #brandbar>.round{margin-right:-4px}
-.hero{position:relative;isolation:isolate;overflow:hidden;padding:22px;border:none;background:#132f2a;color:#fff;display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-height:172px;border-radius:26px}
+.hero{width:100%;text-align:left;position:relative;isolation:isolate;overflow:hidden;padding:22px;border:none;background:#132f2a;color:#fff;display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-height:172px;border-radius:26px}
 .horizon{position:absolute;inset:0;width:100%;height:100%;z-index:-1;transition:transform .65s var(--ease)}
 .hero:active .horizon{transform:scale(1.05)}
 .hero-caption{color:#e0eae4;font-size:.85rem;font-weight:500;max-width:70%}
@@ -1645,3 +1645,14 @@ label.field{font-size:.87rem;gap:7px;font-weight:500}
  .navigation .peek,.day[aria-pressed=true] span,button:active:not(:disabled),.hero:active .horizon{transform:none!important}
 }
 html.reduced :is(.navigation .peek,.day[aria-pressed=true] span,button:active:not(:disabled),.hero:active .horizon){transform:none!important}
+
+#stage[data-primary]{touch-action:pan-y pinch-zoom}
+#navigation .nav-mark{pointer-events:none}
+#sheet .toggle{border-radius:24px;padding-inline:16px;min-height:44px}
+#sheet .toggle[aria-checked=false]{background:var(--panel)}
+#sheet .usage-option:has(:checked){color:var(--accent)}
+#sheet .weekday-options label{padding:0 6px}
+#sheet[data-kind=reminders] .btn{margin-top:12px}
+#sheet .analysis-stats{padding:5px 16px;border-radius:20px;background:var(--panel)}
+#sheet .analysis-stats>div{padding-block:13px}
+#sheet .analysis-stats>div:last-child{border:0}
