@@ -44,7 +44,7 @@ done
 
 phase screens
 mkdir -p visual
-for name in start progress complete insights edit duration picker newRule commitment access domains returnapps returnweb Overview Application limits web habits month nutrition goals home settings decision night strength apps strict webFilters; do
+for name in direct OverviewDark start progress complete insights edit duration picker newRule commitment access domains returnapps returnweb Overview Application limits web habits month nutrition goals home settings decision night strength apps strict webFilters; do
     adb exec-out run-as "$p" cat "files/$name.png" > "visual/$name.png"
     file "visual/$name.png" | grep 'PNG image data'
 done

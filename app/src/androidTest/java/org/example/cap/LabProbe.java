@@ -116,14 +116,6 @@ public final class LabProbe extends Instrumentation {
             SystemClock.sleep(200);
         }
         SystemClock.sleep(3000);
-        evaluate(w,"window.capHomeReturn()");
-        SystemClock.sleep(200);
-        shot(c,"start");
-        SystemClock.sleep(525);
-        shot(c,"progress");
-        SystemClock.sleep(2150);
-        shot(c,"complete");
-        AlphaProbe.require("true".equals(evaluate(w,"(()=>{const el=document.querySelector('[data-annual]');return !!el && el.dataset.annual===el.querySelector('[data-number]').textContent && Math.abs(+el.dataset.annual-100*parseFloat(el.querySelector('[data-arc]').style.transform.slice(7)))<0.001})()")),"Annual target");
         evaluate(w,"window.capReminderOpen('widget/screen')");
         SystemClock.sleep(1400);
         evaluate(w,"(()=>{const m=CapModel,d=m.today(); window.capUsageResult({labels:{'zen.probe':'Demo'},days:Array.from({length:7},(_,i)=>({date:m.plusDays(d,-i),partialStart:false,partialEnd:i===0,legacyMillis:60000*(40+i*7),buckets:[{packages:['zen.probe'],millis:60000*(40+i*7)}]}))});document.querySelector('[data-act=week-day][data-id='+JSON.stringify(d)+']')?.click()})()");
@@ -137,13 +129,19 @@ public final class LabProbe extends Instrumentation {
         capture(c,w,"insights","!!document.querySelector('dialog[open] .sm-hint')");
         evaluate(w,"document.querySelector('#sheet').close();document.querySelector('#sheet-shade').hidden=true");
         SystemClock.sleep(550);
-        for(String dest:new String[]{"apps","web"}){
+        for(String dest:new String[]{"apps","web","new"}){
             ActivityMonitor monitor=addMonitor(org.example.focus.MainActivity.class.getName(),null,false);
-            evaluate(w,"document.querySelector('[data-smart] [data-id=\""+dest+":\"]').click()");
+            evaluate(w,"document.querySelector('#view [data-id=\""+dest+":\"]').click()");
             Activity screen=waitForMonitorWithTimeout(monitor,12000);
             removeMonitor(monitor);
             AlphaProbe.require(screen!=null&&dest.equals(screen.getIntent().getStringExtra("page")),"One tap "+dest);
             SystemClock.sleep(1800);
+            if(dest.equals("new")){
+                shot(c,"direct");
+                back();
+                AlphaProbe.require(screen.isFinishing()||screen.isDestroyed(),"Return from direct creation");
+                continue;
+            }
             shot(c,dest.equals("apps")?"limits":"web");
             if(dest.equals("apps")){
                 tap("Media");shot(c,"edit");
@@ -161,6 +159,16 @@ public final class LabProbe extends Instrumentation {
         for(String id:new String[]{"habits","month","nutrition","goals","home","settings"}){
             evaluate(w,"document.querySelector('[data-act=go][data-id="+id+"]').click()");
             capture(c,w,id,"!!document.querySelector('#view[data-page="+id+"]')");
+            if(id.equals("home")){
+                evaluate(w,"window.capHomeReturn()");
+                SystemClock.sleep(200);
+                shot(c,"start");
+                SystemClock.sleep(525);
+                shot(c,"progress");
+                SystemClock.sleep(2150);
+                shot(c,"complete");
+                AlphaProbe.require("true".equals(evaluate(w,"(()=>{const el=document.querySelector('[data-annual]');return !!el && +el.dataset.annual>0 && el.dataset.annual===el.querySelector('[data-number]').textContent && Math.abs(+el.dataset.annual-100*parseFloat(el.querySelector('[data-arc]').style.transform.slice(7)))<0.001})()")),"Annual target");
+            }
         }
         evaluate(w,"document.querySelector('[data-act=reset]').click()");
         capture(c,w,"decision","!!document.querySelector('dialog[open] [data-act=cancel-confirm]')");
@@ -168,6 +176,8 @@ public final class LabProbe extends Instrumentation {
         SystemClock.sleep(500);
         evaluate(w,"document.querySelector('[data-act=theme][data-id=dark]').click(); window.capBack()");
         capture(c,w,"night","!!document.querySelector('html[data-theme=dark] #view[data-page=home] .hero')");
+        evaluate(w,"window.capReminderOpen('widget/screen')");
+        capture(c,w,"OverviewDark","!!document.querySelector('html[data-theme=dark] [data-smart] .sm-status')");
         for(String name:new String[]{"strength","apps","strict","webFilters"}){
             Intent route=name.equals("strength")?new Intent(c,StrengthActivity.class):
                     new Intent(c,org.example.focus.MainActivity.class).putExtra("page",name.equals("webFilters")?"web":name).putExtra("dark",true);

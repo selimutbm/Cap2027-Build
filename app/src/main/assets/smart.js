@@ -185,7 +185,7 @@ function overview(c,month=false){
     c.ranked.filter(x=>!M.isExcluded(c.s,x.pkg)&&x.hours*3600>=60).slice(0,3).map(x=>appRow(c,x.pkg,x.hours*hr)).join(''):'';
  const more=left+stats;
  const lead=insights(c)[0];
- const activity=lead?cards(c,'',null,false,[lead]):r&&(r.rules.length||attempts(c))?tap('sm-insights','','<span class="flex1">'+T('Activity','Activité')+'</span>'+V.icon('right'),'sm-summary'):'';
+ const activity=lead?cards(c,'',null,false,[lead]):r&&((!month&&r.rules.length)||attempts(c))?tap('sm-insights','','<span class="flex1">'+T('Activity','Activité')+'</span>'+V.icon('right'),'sm-summary'):'';
  return (month?V.sectionHead(I18n.t('msg_screen_time')):'')+goalProgress+status+(more?panel(more):'')+activity;
 }
 function activity(c){

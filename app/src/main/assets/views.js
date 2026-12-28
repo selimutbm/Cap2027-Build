@@ -124,14 +124,14 @@ function usageIcon(pkg){
 }
 function screenPeriod(s,u){
     const {day,apps,value,period,count,under,change,partial}=ScreenInsights.range(s,u);
-    const legend=day?cap(weekday(day))+(partial?' · '+I18n.t('msg_partial_day'):''):I18n.t('msg_average')+' '+I18n.count('days',count);
+    const legend=day?cap(weekday(day))+(partial?' · '+I18n.t('msg_partial_day'):''):count?I18n.t('msg_average')+' '+I18n.count('days',count):(I18n.en?'No complete day':'Aucun jour complet');
     const percent=change==null?null:Math.round(Math.abs(change));
     const delta=percent==null?'—':(percent===0?'':change<0?'−':'+')+M.fmt(percent)+' %';
-    const stats=`<div><span class="meta">${I18n.t('msg_weekly_under')}</span><strong class="${!count?'':under===count?'accent':under===0?'warn':''}">${count?under+'/'+I18n.count('days',count):'—'}</strong></div>
+    const stats=!count?'':`<div><span class="meta">${I18n.t('msg_weekly_under')}</span><strong class="${!count?'':under===count?'accent':under===0?'warn':''}">${count?under+'/'+I18n.count('days',count):'—'}</strong></div>
         <div><span class="meta">${I18n.t('msg_weekly_change_screen')}</span><strong class="${!percent?'':change<0?'accent':'warn'}">${delta}</strong></div>`;
     const ranking=apps.length?apps.slice(0,3).map(a=>`<button ${attr("sm-app",a.pkg)} class="app-row${M.isExcluded(s,a.pkg)?" usage-excluded":""}">${usageIcon(a.pkg)}<div class="flex1"><div class="between"><span>${E(M.appLabel(a.pkg,s))}</span><b>${M.fmtH(a.hours)}</b></div>${rail(100*a.hours/(apps[0].hours||1),'var(--sage)','app-'+a.pkg)}</div></button>`).join(''):
        (u.access?`<p class="small">${I18n.t('msg_no_duration_available')}</p>`:link(I18n.t('msg_allow_android_usage_access'),'source'));
-    const tools=round('info',I18n.t('msg_data_sources'),'source','',true)+round('filter',I18n.t('msg_excluded_apps_applications_exc'),'exclusions','',true);
+    const tools=round('info',I18n.t('msg_data_sources'),'source','',true)+round('filter',I18n.t('msg_excluded_apps_applications_exc'),'exclusions','',true)+round('plus',I18n.en?'New app rule':'Nouvelle règle','sm-native','new:');
     return {value:M.fmtH(value),legend,date:period,stats,
         tools,ranking:ranking+(apps.length?link(I18n.t('msg_all_apps'),'all-apps'):'')};
 }

@@ -426,7 +426,7 @@ test('tabs, linked sheets and stored statistics round trip without exposing a wr
     r.rules=[{id:'sample',name:'A&B',apps:['org.example.demo','org.example.two'],on:true,minutes:60,used:1}];
     const html=v.screen(s,u);
     assert.doesNotMatch(html,/sm-tab|undefined|NaN/);
-    for(const dest of ['web','apps'])assert.ok(html.includes('data-act="sm-native" data-id="'+dest+':"'));
+    for(const dest of ['web','apps','new'])assert.ok(html.includes('data-act="sm-native" data-id="'+dest+':"'));
     assert.match(smart.detail(s,u,{type:'sm-app',id:'org.example.demo'}),/sm-group/);
     assert.match(smart.detail(s,u,{type:'sm-group',id:'sample'}),/sm-app/);
     assert.deepEqual(plain(M.upgrade(plain(s)).usageDays),plain(s.usageDays));

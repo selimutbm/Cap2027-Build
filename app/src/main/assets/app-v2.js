@@ -242,7 +242,7 @@ function updateScreen(){
     view.querySelector('[data-screen-tools]').innerHTML=period.tools;
     view.querySelector('[data-screen-ranking]').innerHTML=period.ranking;
     const stats=view.querySelector('[data-screen-stats]');
-    if(stats.dataset.week!==ui.screenWeek){stats.dataset.week=ui.screenWeek;stats.innerHTML=period.stats;}
+    if(stats.innerHTML!==period.stats)stats.innerHTML=period.stats;
 }
 const spring='cubic-bezier(.2,.82,.22,1.08)';
 const order=['home','goals','weight','habits','screen','month','nutrition','settings'];
