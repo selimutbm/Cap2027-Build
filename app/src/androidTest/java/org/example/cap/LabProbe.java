@@ -40,21 +40,47 @@ public final class LabProbe extends Instrumentation {
             AlphaProbe.require(image.compress(android.graphics.Bitmap.CompressFormat.PNG,95,stream),"image");
         }finally{image.recycle();}
     }
+    // Compose exposes virtual descendants. Walk them, including merged labels, and tap the
+    // actual bounds. Text search alone cannot reliably query a virtual provider.
+    private android.graphics.Rect target(android.view.accessibility.AccessibilityNodeInfo node,String[] labels,StringBuilder trace){
+        if(node==null)return null;
+        String t=Objects.toString(node.getText(),"");
+        String desc=Objects.toString(node.getContentDescription(),"");
+        boolean match=false;
+        for(String label:labels){
+            if(t.equals(label)||desc.equals(label)||t.startsWith(label+"\n")||desc.startsWith(label+"\n"))match=true;
+        }
+        if(trace.length()<500)trace.append(t).append('|').append(desc).append(' ');
+        if(match && node.isVisibleToUser() && !(labels[0].equals("Media") && node.isCheckable())){
+            android.graphics.Rect bounds=new android.graphics.Rect();
+            node.getBoundsInScreen(bounds);
+            if(!bounds.isEmpty())return bounds;
+        }
+        for(int i=0;i<node.getChildCount();i++){
+            android.graphics.Rect child=target(node.getChild(i),labels,trace);
+            if(child!=null)return child;
+        }
+        return null;
+    }
     private void tap(String... labels) throws Exception{
+        StringBuilder trace=new StringBuilder();
         for(int n=0;n<20;n++){
-            android.view.accessibility.AccessibilityNodeInfo root=getUiAutomation().getRootInActiveWindow();
-            if(root!=null)for(String label:labels){
-                for(android.view.accessibility.AccessibilityNodeInfo v:root.findAccessibilityNodeInfosByText(label)){
-                    if(!label.contentEquals(String.valueOf(v.getText()))&&!label.contentEquals(String.valueOf(v.getContentDescription())))continue;
-                    while(v!=null&&!v.isClickable())v=v.getParent();
-                    if(v!=null && !(label.equals("Lab")&&v.isCheckable()) && v.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)){
-                        SystemClock.sleep(900);return;
-                    }
+            trace.setLength(0);
+            android.graphics.Rect hit=target(getUiAutomation().getRootInActiveWindow(),labels,trace);
+            if(hit!=null){
+                int x=hit.centerX(),y=hit.centerY();
+                long at=SystemClock.uptimeMillis();
+                for(int act:new int[]{android.view.MotionEvent.ACTION_DOWN,android.view.MotionEvent.ACTION_UP}){
+                    android.view.MotionEvent event=android.view.MotionEvent.obtain(at,SystemClock.uptimeMillis(),act,x,y,0);
+                    event.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+                    getUiAutomation().injectInputEvent(event,true);
+                    event.recycle();SystemClock.sleep(60);
                 }
+                SystemClock.sleep(1000);return;
             }
             SystemClock.sleep(200);
         }
-        throw new AssertionError("Control not found "+labels[0]);
+        throw new AssertionError("Control not found "+labels[0]+" "+trace);
     }
     private boolean search(android.view.accessibility.AccessibilityNodeInfo node){
         if(node==null)return false;
@@ -71,6 +97,16 @@ public final class LabProbe extends Instrumentation {
         SystemClock.sleep(750);
     }
     private void screens(Context c) throws Exception {
+        org.example.focus.Coordinator owner=AlphaProbe.owner(c);
+        java.util.List<zen.Rule> sample=new java.util.ArrayList<>(owner.getUi().getValue().getConfig().getRules());
+        java.util.Set<String> packages=new java.util.LinkedHashSet<>(java.util.Arrays.asList("zen.probe"));
+        for(org.example.focus.Installed app:org.example.focus.SystemAccessKt.apps(c)){
+            if(!app.getProtected())packages.add(app.getPkg());
+            if(packages.size()==2)break;
+        }
+        sample.add(new zen.Rule("ee2f3319-2172-4581-8c28-8313a246f196","Media",packages,false,10,300,0,45,127,0,0,false,java.util.Collections.emptyList()));
+        runOnMainSync(()->owner.change(new zen.Config(sample,false)));
+        AlphaProbe.await(()->owner.getUi().getValue().getConfig().getRules().size()==sample.size(),"Preview groups");
         Activity a=startActivitySync(new Intent(c,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         java.lang.reflect.Field field=MainActivity.class.getDeclaredField("webView");
         field.setAccessible(true);
@@ -110,10 +146,10 @@ public final class LabProbe extends Instrumentation {
             SystemClock.sleep(1800);
             shot(c,dest.equals("apps")?"limits":"web");
             if(dest.equals("apps")){
-                tap("Lab");shot(c,"edit");
+                tap("Media");shot(c,"edit");
                 tap("Waiting time","Délai");shot(c,"duration");back();back();
                 tap("New rule","Nouvelle règle");shot(c,"picker");
-                search(getUiAutomation().getRootInActiveWindow());SystemClock.sleep(500);tap("Network Lab");tap("Next  ·  1","Suivant  ·  1");shot(c,"newRule");back();
+                search(getUiAutomation().getRootInActiveWindow());SystemClock.sleep(500);tap("Network Lab");tap("Next  ·  1","Suivant  ·  1","Next · 1","Suivant · 1");shot(c,"newRule");back();
                 tap("Strict Mode");shot(c,"commitment");back();
                 tap("Settings","Réglages");shot(c,"access");back();
             }else{
