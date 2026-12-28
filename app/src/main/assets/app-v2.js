@@ -246,25 +246,22 @@ function updateScreen(){
 }
 const spring='cubic-bezier(.2,.82,.22,1.08)';
 const order=['home','goals','weight','habits','screen','month','nutrition','settings'];
-let overviewY=0;
 function enter(el,dx,dy=0){
     if(reduced()||!el?.animate)return;
     for(const a of el.getAnimations())if(a.id==='cap-entry')a.cancel();
     el.animate([{opacity:.32,transform:'translate3d('+dx+'px,'+dy+'px,0)'},{opacity:1,transform:'translate3d(0,0,0)'}],
         {duration:255,easing:spring,id:'cap-entry'});
 }
-function section(id){
-    if(!['limits','web','overview'].includes(id))return;
-    if(id!=='overview')overviewY=scroll.scrollTop;
-    ui.smTab=id;draw();scroll.scrollTop=id==='overview'?overviewY:0;
-    enter(view,id==='overview'?-32:40);
-}
+window.capProtectionTab=key=>{
+    if(key==='lift')bridge?.openStrength?.();
+    else if(['home','goals','screen','nutrition'].includes(key))go(key);
+};
+window.capHomeReturn=()=>{if(ui.page==='home'&&!sheet)annual(view,true);};
 function go(page){
     if(!state)return;
     if(!['home','goals','weight','habits','screen','month','nutrition','settings'].includes(page))return;
     scrollPositions.set(ui.page,scroll.scrollTop);
     const direction=Math.sign(order.indexOf(page)-order.indexOf(ui.page));
-    if(page==='screen'&&ui.page!=='screen')ui.smTab='overview';
     closeSheet(true,false);ui.page=page;draw();
     enter(view,direction*34);
     scroll.scrollTop=scrollPositions.get(page)||0;view.focus({preventScroll:true});flushNative();
@@ -312,7 +309,6 @@ function back(){
         if(sheet.dirty){confirmAction(I18n.t('msg_leave_without_saving'),I18n.t('msg_your_changes_will_be_lost'),I18n.t('msg_discard'),()=>closeSheet(),I18n.t('msg_keep_editing'));return true;}
         closeSheet();return true;
     }
-    if(ui.page==='screen'&&ui.smTab&&ui.smTab!=='overview'){section('overview');return true;}
     if(ui.page!=='home'){go('home');return true;}return false;
 }
 function reduced(){return !!(document.documentElement.classList.contains('reduced')||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);}
@@ -482,8 +478,7 @@ function handle(act,id='',node=null){
     if(act==='export-original'){exportRaw(raw);return;}
     if(act==='retry'){readState();draw();return;}
     if(!state)return;
-    if(act==='sm-tab'){section(id);return;}
-    if(['sm-app','sm-group','sm-log','sm-info'].includes(act)){
+    if(['sm-insights','sm-app','sm-group','sm-log','sm-info'].includes(act)){
         const parent=sheet&&{...sheet,scrollY:dialog.scrollTop};
         openSheet({type:act,id,parent:parent?.parent?.parent?null:parent});return;
     }
@@ -745,7 +740,7 @@ function commitSwipe(page,panel){
 }
 CapGestures.scrub($('#navigation'),reduced);
 const motion=CapGestures.sheetMotion(dialog,$('#sheet-shade'),back,reduced);
-const pager=CapGestures.install({stage,dialog,ui,section,go,prepare,commit:commitSwipe,rest:flushNative,position:page=>scroll.scrollTop-(scrollPositions.get(page)||0),reduced});
+const pager=CapGestures.install({stage,dialog,ui,go,prepare,commit:commitSwipe,rest:flushNative,position:page=>scroll.scrollTop-(scrollPositions.get(page)||0),reduced});
 function navigateReminder(key){
     if(!state)return;
     const id=key.slice(key.indexOf('/')+1);

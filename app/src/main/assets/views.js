@@ -136,7 +136,6 @@ function screenPeriod(s,u){
         tools,ranking:ranking+(apps.length?link(I18n.t('msg_all_apps'),'all-apps'):'')};
 }
 function screen(s,u){
-    if(u.smTab&&u.smTab!=='overview')return Smart.nav(u)+'<div data-smart>'+Smart.content(s,u)+'</div>';
     const period=screenPeriod(s,u),target=goal(s,'screen')?.target||4;
     return `<div class="reading-head"><div class="big" data-screen-value>${period.value}</div><span class="meta screen-context" data-screen-context>${period.legend}</span></div>
         <div class="week-toolbar">${round('left',I18n.t('msg_previous_week'),'week-step','-1',true)}<button class="link" ${attr('screen-date')}><span data-screen-label>${period.date}</span> ${icon('calendar')}</button>${round('right',I18n.t('msg_next_week'),'week-step','1',true)}${round('clock',I18n.t('msg_today'),'screen-today',M.today(),true)}</div>

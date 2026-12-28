@@ -34,6 +34,42 @@ public final class LabProbe extends Instrumentation {
         }
         throw new AssertionError("Missing visual state "+name);
     }
+    private void shot(Context c,String name) throws Exception {
+        android.graphics.Bitmap image=getUiAutomation().takeScreenshot();
+        try(java.io.OutputStream stream=c.openFileOutput(name+".png",0)){
+            AlphaProbe.require(image.compress(android.graphics.Bitmap.CompressFormat.PNG,95,stream),"image");
+        }finally{image.recycle();}
+    }
+    private void tap(String... labels) throws Exception{
+        for(int n=0;n<20;n++){
+            android.view.accessibility.AccessibilityNodeInfo root=getUiAutomation().getRootInActiveWindow();
+            if(root!=null)for(String label:labels){
+                for(android.view.accessibility.AccessibilityNodeInfo v:root.findAccessibilityNodeInfosByText(label)){
+                    if(!label.contentEquals(String.valueOf(v.getText()))&&!label.contentEquals(String.valueOf(v.getContentDescription())))continue;
+                    while(v!=null&&!v.isClickable())v=v.getParent();
+                    if(v!=null && !(label.equals("Lab")&&v.isCheckable()) && v.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)){
+                        SystemClock.sleep(900);return;
+                    }
+                }
+            }
+            SystemClock.sleep(200);
+        }
+        throw new AssertionError("Control not found "+labels[0]);
+    }
+    private boolean search(android.view.accessibility.AccessibilityNodeInfo node){
+        if(node==null)return false;
+        if(node.isEditable()){
+            Bundle args=new Bundle();
+            args.putCharSequence(android.view.accessibility.AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,"Network Lab");
+            return node.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_SET_TEXT,args);
+        }
+        for(int i=0;i<node.getChildCount();i++)if(search(node.getChild(i)))return true;
+        return false;
+    }
+    private void back() throws Exception{
+        sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
+        SystemClock.sleep(750);
+    }
     private void screens(Context c) throws Exception {
         Activity a=startActivitySync(new Intent(c,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         java.lang.reflect.Field field=MainActivity.class.getDeclaredField("webView");
@@ -43,7 +79,15 @@ public final class LabProbe extends Instrumentation {
             if("true".equals(evaluate(w,"typeof window.capReminderOpen==='function'")))break;
             SystemClock.sleep(200);
         }
-        SystemClock.sleep(1800);
+        SystemClock.sleep(3000);
+        evaluate(w,"window.capHomeReturn()");
+        SystemClock.sleep(200);
+        shot(c,"start");
+        SystemClock.sleep(525);
+        shot(c,"progress");
+        SystemClock.sleep(2150);
+        shot(c,"complete");
+        AlphaProbe.require("true".equals(evaluate(w,"(()=>{const el=document.querySelector('[data-annual]');return !!el && el.dataset.annual===el.querySelector('[data-number]').textContent && Math.abs(+el.dataset.annual-100*parseFloat(el.querySelector('[data-arc]').style.transform.slice(7)))<0.001})()")),"Annual target");
         evaluate(w,"window.capReminderOpen('widget/screen')");
         SystemClock.sleep(1400);
         evaluate(w,"(()=>{const m=CapModel,d=m.today(); window.capUsageResult({labels:{'zen.probe':'Demo'},days:Array.from({length:7},(_,i)=>({date:m.plusDays(d,-i),partialStart:false,partialEnd:i===0,legacyMillis:60000*(40+i*7),buckets:[{packages:['zen.probe'],millis:60000*(40+i*7)}]}))});document.querySelector('[data-act=week-day][data-id='+JSON.stringify(d)+']')?.click()})()");
@@ -52,11 +96,31 @@ public final class LabProbe extends Instrumentation {
         capture(c,w,"Application","!!document.querySelector('dialog[open] .sm-hero')");
         evaluate(w,"window.capBack()");
         SystemClock.sleep(800);
-        for(String tab:new String[]{"limits","web"}){
-            evaluate(w,"document.querySelector('[data-act=sm-tab][data-id="+tab+"]').click()");
-            capture(c,w,tab,"!!document.querySelector('.sm-tabs [data-id=overview]') && !!document.querySelector('[data-smart] [data-act=sm-native]')");
-            evaluate(w,"window.capBack()");
-            SystemClock.sleep(350);
+        // A complete, synthetic week through the production analysis and sheet renderers.
+        evaluate(w,"(()=>{const m=CapModel,s=m.fresh(),week=m.weekFor(m.plusDays(m.today(),-8)),r={profiles:{},edits:[],attempts:[],rules:[],cats:[],effective:{}},u={page:'screen',screenWeek:week,smartKey:week+'/7',smart:r};s.usageLabels['zen.probe']='Demo';for(let i=0;i<7;i++){const d=m.plusDays(week,i),ms=1800000,h=Array(24).fill(0);h[20]=ms;r.profiles[d]={clean:true,apps:{'zen.probe':[25,90000,h]}};s.usageDays[d]={date:d,partialStart:false,partialEnd:false,legacyMillis:ms,buckets:[{millis:ms,packages:['zen.probe']}]}}const dialog=document.querySelector('#sheet');document.querySelector('#sheet-body').innerHTML=CapForms.content(s,u,{type:'sm-insights',id:''},[]);dialog.showModal();document.querySelector('#sheet-shade').hidden=false;document.querySelector('#sheet-shade').style.opacity=1})()");
+        capture(c,w,"insights","!!document.querySelector('dialog[open] .sm-hint')");
+        evaluate(w,"document.querySelector('#sheet').close();document.querySelector('#sheet-shade').hidden=true");
+        SystemClock.sleep(550);
+        for(String dest:new String[]{"apps","web"}){
+            ActivityMonitor monitor=addMonitor(org.example.focus.MainActivity.class.getName(),null,false);
+            evaluate(w,"document.querySelector('[data-smart] [data-id=\""+dest+":\"]').click()");
+            Activity screen=waitForMonitorWithTimeout(monitor,12000);
+            removeMonitor(monitor);
+            AlphaProbe.require(screen!=null&&dest.equals(screen.getIntent().getStringExtra("page")),"One tap "+dest);
+            SystemClock.sleep(1800);
+            shot(c,dest.equals("apps")?"limits":"web");
+            if(dest.equals("apps")){
+                tap("Lab");shot(c,"edit");
+                tap("Waiting time","Délai");shot(c,"duration");back();back();
+                tap("New rule","Nouvelle règle");shot(c,"picker");
+                search(getUiAutomation().getRootInActiveWindow());SystemClock.sleep(500);tap("Network Lab");tap("Next  ·  1","Suivant  ·  1");shot(c,"newRule");back();
+                tap("Strict Mode");shot(c,"commitment");back();
+                tap("Settings","Réglages");shot(c,"access");back();
+            }else{
+                tap("Domains & updates","Domaines et mises à jour");shot(c,"domains");back();
+            }
+            tap("Tracking","Suivi");
+            capture(c,w,"return"+dest,"!!document.querySelector('[data-smart] .sm-status')");
         }
         for(String id:new String[]{"habits","month","nutrition","goals","home","settings"}){
             evaluate(w,"document.querySelector('[data-act=go][data-id="+id+"]').click()");

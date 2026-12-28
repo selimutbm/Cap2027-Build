@@ -424,10 +424,9 @@ test('matched restriction analysis drops manual days and concurrent changes',()=
 test('tabs, linked sheets and stored statistics round trip without exposing a write command',()=>{
     const {s,u,r}=sampleWindow(),v=vm.runInContext('CapViews',ctx);
     r.rules=[{id:'sample',name:'A&B',apps:['org.example.demo','org.example.two'],on:true,minutes:60,used:1}];
-    for(const smTab of ['overview','limits','web']){
-        const html=v.screen(s,{...u,smTab});
-        assert.match(html,/sm-tab/);assert.doesNotMatch(html,/undefined|NaN/);
-    }
+    const html=v.screen(s,u);
+    assert.doesNotMatch(html,/sm-tab|undefined|NaN/);
+    for(const dest of ['web','apps'])assert.ok(html.includes('data-act="sm-native" data-id="'+dest+':"'));
     assert.match(smart.detail(s,u,{type:'sm-app',id:'org.example.demo'}),/sm-group/);
     assert.match(smart.detail(s,u,{type:'sm-group',id:'sample'}),/sm-app/);
     assert.deepEqual(plain(M.upgrade(plain(s)).usageDays),plain(s.usageDays));
@@ -467,4 +466,19 @@ test('reduced motion still allows drag selection without translating the marker'
  const {calls,event,style}=simulate(true);
  event('pointermove',160);assert.equal(style['--dx'],undefined);event('pointerup',160);
  assert.deepEqual(calls,[2]);
+});
+
+test('annual count and bar use the same visible timeline, survive refresh and respect reduced motion',()=>{
+    let tick,now=0;
+    const lab=vm.createContext({window:{},document:{visibilityState:'hidden'},performance:{now:()=>now},cancelAnimationFrame(){tick=null},requestAnimationFrame(fn){tick=fn}});
+    vm.runInContext(fs.readFileSync(path.join(sources,'feedback.js'),'utf8'),lab);
+    const bind=vm.runInContext('CapFeedback.annual(()=>false)',lab);
+    const text={},bar={style:{}},card={dataset:{annual:'9'},querySelector:q=>q==='[data-number]'?text:bar},view={querySelector:()=>card};
+    bind(view);tick(now=4000);lab.document.visibilityState='visible';tick(now=5000);
+    assert.equal(text.textContent,'0');tick(now=5700);bind(view);
+    assert.ok(+text.textContent>0&&+text.textContent<9);
+    assert.equal(Math.round(parseFloat(bar.style.transform.slice(7))*100),+text.textContent);
+    tick(now=7800);assert.equal(text.textContent,'9');assert.equal(bar.style.transform,'scaleX(0.09)');
+    bind(view,true);tick(now=8000);assert.equal(text.textContent,'0');
+    vm.runInContext('CapFeedback.annual(()=>true)',lab)(view);assert.equal(text.textContent,'9');
 });

@@ -35,6 +35,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
@@ -55,6 +57,37 @@ import androidx.activity.enableEdgeToEdge
         "Show details"->"Détails"
         "Hide details"->"Réduire"
         "Ends the following day"->"Fin le lendemain"
+        "Off"->"Inactif"
+        "On"->"Actif"
+        "day"->"jour"
+        "left"->"restantes"
+        "Back"->"Retour"
+        "Settings"->"Réglages"
+        "New rule"->"Nouvelle règle"
+        "Blocked"->"Bloqué"
+        "Limit reached"->"Limite atteinte"
+        "Outside hours"->"Hors plage"
+        "Unlock pending"->"En attente"
+        "Global daily limit"->"Plafond quotidien"
+        "App protection"->"Protection"
+        "Scheduled blocking"->"Blocages horaires"
+        "Add schedule"->"Ajouter une plage"
+        "Edit schedule"->"Modifier la plage"
+        "Custom websites"->"Sites personnels"
+        "Filters"->"Filtres"
+        "Domains & updates"->"Domaines et mises à jour"
+        "Next"->"Suivant"
+        "Protected"->"Protégée"
+        "Unlock delay"->"Délai de déverrouillage"
+        "Advanced protection"->"Protection avancée"
+        "PIN protection"->"Protection par PIN"
+        "Review in Android"->"Voir dans Android"
+        "Quick setup"->"Autorisations"
+        "Usage data access"->"Accès aux données d’utilisation"
+        "Display over other apps"->"Superposition"
+        "Notifications · optional"->"Notifications facultatives"
+        "Session metrics"->"Mesures de session"
+        "Export report"->"Exporter le rapport"
         "Active"->"Actif"
         "Paused"->"En pause"
         "Finish setup  →"->"Accorder les accès  →"
@@ -98,6 +131,7 @@ import androidx.activity.enableEdgeToEdge
         else->label
     }
 }
+@Composable private fun english()=(LocalContext.current as? Activity)?.intent?.getBooleanExtra("fr",false)!=true
 private val ink:Color @Composable get()=MaterialTheme.colorScheme.onBackground
 private val muted:Color @Composable get()=MaterialTheme.colorScheme.onSurfaceVariant
 private val jade:Color @Composable get()=MaterialTheme.colorScheme.primary
@@ -112,6 +146,61 @@ private val light=lightColorScheme(primary=Color(0xFF216045),onPrimary=Color.Whi
 private val dark=darkColorScheme(primary=leaf,onPrimary=forest,background=Color(0xFF101915),
     surface=Color(0xFF19251F),onBackground=Color(0xFFF2F5EE),onSurface=Color(0xFFF2F5EE),
     onSurfaceVariant=Color(0xFFB3BEB3),surfaceVariant=Color(0xFF293931),surfaceContainerHigh=Color(0xFF202E27),secondaryContainer=Color(0xFF2A4336),onSecondaryContainer=leaf)
+
+// Shared assets with the journal. The public lab deliberately omits binary fonts.
+@Composable private fun JournalTheme(night:Boolean,content:@Composable ()->Unit){
+    val assets=LocalContext.current.assets
+    val type=remember(assets){
+        fun family(file:String,fallback:FontFamily):FontFamily=runCatching {
+            FontFamily(android.graphics.Typeface.createFromAsset(assets,"fonts/native/$file.ttf"))
+        }.getOrDefault(fallback)
+        val dm=family("dm-sans",FontFamily.SansSerif)
+        val serif=family("instrument-serif",FontFamily.Serif)
+        val t=Typography()
+        t.copy(bodyLarge=t.bodyLarge.copy(fontFamily=dm),bodyMedium=t.bodyMedium.copy(fontFamily=dm),
+            bodySmall=t.bodySmall.copy(fontFamily=dm),labelLarge=t.labelLarge.copy(fontFamily=dm),
+            labelMedium=t.labelMedium.copy(fontFamily=dm),labelSmall=t.labelSmall.copy(fontFamily=dm),
+            titleLarge=t.titleLarge.copy(fontFamily=serif,fontSize=32.sp,lineHeight=37.sp),
+            headlineSmall=t.headlineSmall.copy(fontFamily=serif,fontSize=29.sp,lineHeight=34.sp),
+            titleMedium=t.titleMedium.copy(fontFamily=dm),titleSmall=t.titleSmall.copy(fontFamily=dm))
+    }
+    val palette=if(night)dark else light
+    MaterialTheme(colorScheme=palette.copy(secondary=palette.primary,outline=palette.onSurfaceVariant.copy(alpha=.46f),
+        outlineVariant=if(night)Color(0xFF304039) else Color(0xFFDCE4DC),
+        surfaceContainer=palette.surface,surfaceContainerHighest=palette.surfaceVariant,
+        primaryContainer=palette.secondaryContainer,onPrimaryContainer=palette.onSecondaryContainer,
+        error=if(night)Color(0xFFF3AA92) else Color(0xFF97402E)),typography=type,
+        shapes=Shapes(extraSmall=RoundedCornerShape(14.dp),small=RoundedCornerShape(16.dp),
+            medium=RoundedCornerShape(19.dp),large=shape,extraLarge=RoundedCornerShape(28.dp)),content=content)
+}
+
+private val tabs=listOf("home","goals","screen","nutrition","lift")
+// Same 24-unit symbols as index.html.
+private val symbols=listOf("M3.5 10.5 12 3l8.5 7.5V20H15v-6H9v6H3.5Z",
+    "M5 21V3m.3 1h15l-3.2 4 3.2 4h-15","M3.5 4v16h17M7 14l4-4 3 2 5-6",
+    "M4 4v5a3 3 0 0 0 6 0V4M7 4v16m12 0V4c-4 2-5 6-4 9h4",
+    "M7 12h10M2 10v4M5 6.5v11M8 8v8M16 8v8M19 6.5v11M22 10v4")
+@Composable private fun Glyph(data:String,tint:Color){
+    val path=remember(data){androidx.core.graphics.PathParser.createPathFromPathData(data)!!.asComposePath()}
+    Canvas(Modifier.size(21.dp)){
+        scale(size.width/24f,Offset.Zero){ drawPath(path,tint,style=Stroke(1.7f,cap=StrokeCap.Round,join=StrokeJoin.Round)) }
+    }
+}
+@Composable private fun JournalNav(fr:Boolean,select:(String)->Unit){
+    val names=if(fr)listOf("Accueil","Objectifs","Suivi","Nutrition","Muscu") else listOf("Home","Goals","Tracking","Nutrition","Workout")
+    Row(Modifier.fillMaxWidth().background(paper,RoundedCornerShape(topStart=24.dp,topEnd=24.dp))
+        .navigationBarsPadding().padding(vertical=9.dp)){
+        tabs.forEachIndexed{i,id->
+            val chosen=id=="screen"
+            val tint=if(chosen)jade else ink
+            Column(Modifier.weight(1f).clip(shape).clickable{select(id)},horizontalAlignment=Alignment.CenterHorizontally){
+                Box(Modifier.size(54.dp,31.dp).background(if(chosen)MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,shape),
+                    contentAlignment=Alignment.Center){Glyph(symbols[i],tint)}
+                Text(names[i],fontSize=12.sp,lineHeight=19.sp,color=tint,maxLines=1,overflow=TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
 
 class MainActivity: ComponentActivity() {
     private val coordinator get()=(application as ZenApplication).coordinator
@@ -167,7 +256,13 @@ class MainActivity: ComponentActivity() {
         val key=intent.getStringExtra("key").orEmpty()
         val fr=intent.getBooleanExtra("fr",false)
         setContent {
-            MaterialTheme(colorScheme=if(intent.getBooleanExtra("dark",isSystemInDarkTheme()))dark else light) {
+            val night=intent.getBooleanExtra("dark",isSystemInDarkTheme())
+            SideEffect{
+                val bars=androidx.core.view.WindowCompat.getInsetsController(window,window.decorView)
+                bars.isAppearanceLightStatusBars=!night
+                bars.isAppearanceLightNavigationBars=!night
+            }
+            JournalTheme(night) {
                 val d by coordinator.ui.collectAsState()
                 var strictPage by rememberSaveable {mutableStateOf(route=="strict")}
                 val notice by Strict.notice.collectAsState()
@@ -199,13 +294,14 @@ class MainActivity: ComponentActivity() {
                         else -> Unit
                     }
                 }
+                val root=route in listOf("apps","web","")
                 fun exitPage(){
-                    if(route.isNotEmpty() && !(route=="web" && websites) && !(route=="apps" && (settingsOpen||strictPage)))finish()
+                    if(!root || !(settingsOpen||websites||strictPage))finish()
                     else {settingsOpen=false;websites=false;strictPage=false}
                 }
                 fun back(){
                     if(picking && draft?.apps?.isNotEmpty()==true)picking=false
-                    else {draft=null;picking=false;exitPage()}
+                    else {draft=null;picking=false;if(!root)exitPage()}
                 }
                 BackHandler(draft!=null || settingsOpen || websites || strictPage) {
                     if(draft!=null) back() else exitPage()
@@ -226,26 +322,32 @@ class MainActivity: ComponentActivity() {
                         offset.animateTo(0f,tween(235))
                     }
                 }
-                Scaffold(containerColor=bg,contentWindowInsets=WindowInsets.safeDrawing) { padding ->
+                val main=root && destination==0
+                Scaffold(containerColor=bg,contentWindowInsets=WindowInsets.safeDrawing,bottomBar={
+                    if(main)JournalNav(fr){tab->
+                        setResult(Activity.RESULT_OK,Intent().putExtra("capTab",tab))
+                        finish()
+                    }
+                }) { padding ->
                     Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).graphicsLayer {
                         translationX=offset.value*26.dp.toPx()
                         alpha=1f-kotlin.math.abs(offset.value)*.54f
                     }.padding(horizontal=20.dp)) {
                         Row(Modifier.fillMaxWidth().padding(vertical=8.dp),verticalAlignment=Alignment.CenterVertically) {
-                            if(draft==null) HeaderButton(true){if(route.isEmpty() && !settingsOpen && !websites && !strictPage)finish() else exitPage()}
+                            HeaderButton(true){if(draft!=null)back() else exitPage()}
                             Text(when {
                                 picking -> if(fr)"Applications" else "Choose apps"
                                 draft?.global==true -> if(fr)"Plafond quotidien" else "Global daily limit"
+                                draft!=null && d.config.rules.none{it.id==draft?.id} -> if(fr)"Nouvelle règle" else "New rule"
                                 draft!=null -> if(fr)"Modifier la règle" else "Edit rule"
                                 strictPage -> "Strict Mode"
                                 websites -> if(fr)"Domaines" else "Domains"
-                                route=="web" -> if(fr)"Protection web" else "Web protection"
+                                route=="web" && !settingsOpen -> if(fr)"Protection web" else "Web Protection"
                                 settingsOpen -> if(fr)"Réglages" else "Settings"
-                                else -> if(fr)"Limites" else "App limits"
-                            },fontSize=26.sp,letterSpacing=(-0.7).sp,fontWeight=FontWeight.SemiBold,
+                                else -> if(fr)"Limites" else "App Limits"
+                            },style=MaterialTheme.typography.titleLarge,letterSpacing=(-0.6).sp,
                                 modifier=Modifier.weight(1f),color=ink)
-                            if(draft!=null)TextButton(onClick={back()}){Text(uiWord("Cancel"))}
-                            else if(route.isEmpty() && !settingsOpen && !websites && !strictPage)HeaderButton(false){settingsOpen=true}
+                            if(main)HeaderButton(false){settingsOpen=true}
                         }
                         val r=draft
                         if(!d.ready)Text(d.status)
@@ -257,14 +359,14 @@ class MainActivity: ComponentActivity() {
                                 {draft=it},{picking=true}) { saved ->
                                 val rules=d.config.rules.filterNot { it.id==r.id }+listOfNotNull(saved)
                                 val next=Config(rules,d.config.enabled && rules.any { it.enabled })
-                                if(Strict.allowApp(d.config,next)){coordinator.change(next);draft=null;exitPage()}
+                                if(Strict.allowApp(d.config,next)){coordinator.change(next);draft=null;if(!root)exitPage()}
                             }
                         } else if(strictPage) StrictPage(d,visibleScreen) else if(settingsOpen) {
                             Diagnostics(d,visibleScreen,coordinator::change) { export.launch("Cap2027-log.txt") }
                         } else if(websites) WebDetails()
                         else if(route=="web") Feed { WebPanel({websites=true},::setWeb) }
                         else if(route in listOf("new","edit","global")) Spacer(Modifier.height(1.dp))
-                        else Overview(d,coordinator::change,{settingsOpen=true},::edit,{websites=true},::setWeb,{strictPage=true})
+                        else Overview(d,coordinator::change,{settingsOpen=true},::edit,{strictPage=true})
                     }
                 }
             }
@@ -297,14 +399,14 @@ class MainActivity: ComponentActivity() {
 @Composable private fun Heading(text:String) {
     Text(text,fontSize=18.sp,lineHeight=23.sp,fontWeight=FontWeight.SemiBold,color=ink)
 }
-@Composable private fun AppIcon(pkg:String) {
+@Composable private fun AppIcon(pkg:String,edge:Dp=38.dp) {
     val context=LocalContext.current
     val image by produceState<ImageBitmap?>(null,pkg) {
         value=withContext(Dispatchers.IO) {runCatching {
             context.packageManager.getApplicationIcon(pkg).toBitmap(128,128).asImageBitmap()
         }.getOrNull()}
     }
-    Box(Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).background(bg)) {
+    Box(Modifier.size(edge).clip(RoundedCornerShape(10.dp)).background(bg)) {
         image?.let { Image(bitmap=it,contentDescription=null,modifier=Modifier.fillMaxSize()) }
     }
 }
@@ -335,107 +437,117 @@ private fun Rule.summary():String {
         verticalArrangement=Arrangement.spacedBy(14.dp),content=content)
 }
 @Composable private fun HeaderButton(back:Boolean,action:()->Unit) {
-    val tint=ink
-    IconButton(onClick=action,modifier=Modifier.semantics {
-        contentDescription=if(back)"Back" else "Settings"
-    }) {
-        Canvas(Modifier.size(24.dp)) {
-            val u=size.width/24f
-            if(back) {
-                val tip=Offset(4*u,12*u)
-                for(point in listOf(Offset(20*u,12*u),Offset(11*u,5*u),Offset(11*u,19*u)))
-                    drawLine(tint,tip,point,2*u,StrokeCap.Round)
-            } else {
-                val rim=Path()
-                for(i in 0 until 8) for((j,radius) in listOf(0 to 8.3,1 to 8.3,2 to 10.6,4 to 10.6,5 to 8.3).withIndex()){
-                    val theta=(i*6+radius.first-3)*Math.PI/24
-                    val x=center.x+(kotlin.math.cos(theta)*radius.second*u).toFloat()
-                    val y=center.y+(kotlin.math.sin(theta)*radius.second*u).toFloat()
-                    if(i==0 && j==0)rim.moveTo(x,y) else rim.lineTo(x,y)
-                }
-                rim.close()
-                drawPath(rim,tint,style=Stroke(1.7f*u,join=StrokeJoin.Round))
-                drawCircle(tint,3.3f*u,style=Stroke(1.8f*u))
-            }
+    val name=uiWord(if(back)"Back" else "Settings")
+    IconButton(onClick=action,modifier=Modifier.semantics {contentDescription=name}) {
+        if(back)Glyph("M19 12H5m6-6-6 6 6 6",ink)
+        else Box(Modifier.size(40.dp).background(paper,CircleShape),contentAlignment=Alignment.Center){
+            Glyph("M4 7h8m4 0h4M4 17h4m4 0h8M16 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M12 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0",ink)
         }
     }
 }
 
-@Composable private fun Overview(d:Dashboard,change:(Config)->Unit,settings:()->Unit,edit:(Rule)->Unit,web:()->Unit,toggle:(Boolean)->Unit,strict:()->Unit) {
-    val c=d.config
-    val issue=d.access.problem(c.mode)
-    val scheduleIndex=remember(c){ScheduleIndex(c)}
-    val clock=if(d.running && c.rules.any {rule->rule.enabled && rule.periods.any{it.enabled}})homeClock() else null
-    val count=c.rules.filter { it.enabled }.flatMap { it.apps }.distinct().size
-    val ctx=LocalContext.current
-    LazyColumn(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(10.dp),
-        contentPadding=PaddingValues(bottom=10.dp)) {
-        item("engine") {
-            Row(Modifier.fillMaxWidth().clip(shape).background(forest)
-                .clickable(enabled=issue!=null,onClick=settings).padding(horizontal=20.dp,vertical=18.dp),
-                verticalAlignment=Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(uiWord("Focus protection"),color=Color.White,fontWeight=FontWeight.SemiBold,fontSize=18.sp)
-                    Spacer(Modifier.height(5.dp))
-                    val status=when {
-                        issue!=null -> "Finish setup  →"
-                        count==0 -> if(c.rules.isEmpty())"Add a rule to start" else "All rules off"
-                        d.running -> "Active"
-                        else -> "Paused"
-                    }
-                    val suffix=if(issue==null && count>0)"  ·  $count "+if(count==1)"app" else "apps" else ""
-                    Text(uiWord(status)+suffix,color=leaf,fontSize=15.sp)
-                }
-                Switch(d.running,{change(c.copy(enabled=it))},enabled=issue==null && count>0,
-                    colors=SwitchDefaults.colors(checkedTrackColor=leaf,checkedThumbColor=forest))
-            }
-        }
-        if(!d.running && issue==null && d.status !in listOf("Off","Rule off","Stopped","Active"))
-            item { Note(d.status) }
-        item("commitment"){
-            val lock by Strict.current.collectAsState()
-            Row(Modifier.fillMaxWidth().heightIn(min=48.dp).clickable(onClick=strict).padding(horizontal=4.dp),
-                verticalAlignment=Alignment.CenterVertically){
-                Text("Strict Mode",Modifier.weight(1f),fontWeight=FontWeight.SemiBold,color=ink)
-                Text(when{lock==null->"Off  ›";lock?.request!=null->"Unlock pending  ›";else->"On  ›"},
-                    color=if(lock==null)muted else jade,fontWeight=FontWeight.SemiBold)
-            }
-        }
-        item("new") {
-            Row(Modifier.fillMaxWidth().padding(top=6.dp),verticalAlignment=Alignment.CenterVertically) {
-                Text(uiWord("App rules"),Modifier.weight(1f),fontWeight=FontWeight.Bold,fontSize=20.sp,color=ink)
-                Button(onClick={edit(fresh())},contentPadding=PaddingValues(horizontal=16.dp,vertical=8.dp)) {
-                    Text(uiWord("+  New rule"))
-                }
-            }
-        }
-        if(c.rules.isEmpty())item { Note("Select one app or share limits across a group.") }
-        items(c.rules,key={it.id}) { r ->
-            val names=remember(r.apps){r.apps.joinToString(", "){ctx.label(it)}}
-            Row(Modifier.fillMaxWidth().clip(shape).background(paper).clickable {edit(r)}
-                .padding(start=14.dp,end=12.dp,top=15.dp,bottom=15.dp),verticalAlignment=Alignment.CenterVertically) {
-                Row(Modifier.weight(1f).alpha(if(r.enabled)1f else .62f),verticalAlignment=Alignment.CenterVertically) {
-                    AppIcon(r.apps.first())
-                    Column(Modifier.weight(1f).padding(horizontal=12.dp),verticalArrangement=Arrangement.spacedBy(3.dp)) {
-                        Text(r.title(ctx),fontWeight=FontWeight.SemiBold,fontSize=17.sp,color=ink,
-                            maxLines=2,overflow=TextOverflow.Ellipsis)
-                        if(r.apps.size>1 || r.name.isNotBlank())
-                            Text(names,color=jade,fontSize=13.sp,lineHeight=17.sp,maxLines=2,overflow=TextOverflow.Ellipsis)
-                        Note(r.summary())
-                        if(clock!=null) scheduleIndex.summary(r,clock)?.let { status->
-                            Text(status,color=jade,fontWeight=FontWeight.SemiBold,fontSize=14.sp)
-                        }
-                    }
-                }
-                Switch(r.enabled,{v ->
-                    val list=c.rules.map { if(it.id==r.id)it.copy(enabled=v) else it }
-                    change(Config(list,c.enabled && list.any { it.enabled }))
-                })
-            }
-        }
-        
+@Composable private fun AppStack(packages:Set<String>){
+    Row(horizontalArrangement=Arrangement.spacedBy((-9).dp)){
+        packages.take(3).forEach{pkg-> Box(Modifier.background(paper,RoundedCornerShape(11.dp)).padding(2.dp)){
+            AppIcon(pkg,if(packages.size==1)36.dp else 29.dp)
+        }}
     }
 }
+
+@Composable private fun Overview(d:Dashboard,change:(Config)->Unit,settings:()->Unit,edit:(Rule)->Unit,strict:()->Unit){
+    val c=d.config
+    val issue=d.access.problem(c.mode)
+    val time=homeClock()
+    val today=d.history.anchor?.resolve(Strict.time().boot,android.os.SystemClock.elapsedRealtime(),time)?.toLocalDate()?:time.toLocalDate()
+    val ledger=remember(d.history.rows,today){d.history.rows.filter{it.day==today}.associateBy{it.key}}
+    val global=c.rules.find{it.global}
+    val rows=c.rules.filterNot{it.global}
+    val ctx=LocalContext.current
+    val lock by Strict.current.collectAsState()
+    fun toggle(r:Rule,on:Boolean){
+        val list=c.rules.map{if(it.id==r.id)it.copy(enabled=on) else it}
+        change(Config(list,c.enabled && list.any{it.enabled}))
+    }
+    @Composable fun limit(r:Rule){
+        val usage=ledger["group/"+r.id]
+        val remaining=(r.minutes*60000L-(usage?.millis?:0L)).coerceAtLeast(0)
+        val grants=usage?.opens?:0
+        val hasTime=!r.strict && r.minutes>0
+        val timed=remember(r.enabled,r.periods){BlockWeek(listOf(r))}
+        val status=when{
+            !r.enabled -> "Off"
+            !d.running -> "Paused"
+            timed.blocked(time) -> "Blocked"
+            r.strict || !r.applies(time.toLocalDateTime()) -> "Outside hours"
+            (hasTime && remaining==0L) || (r.opens>0 && grants>=r.opens) -> "Limit reached"
+            else -> "Active"
+        }
+        val name=if(r.global)uiWord("Global daily limit") else remember(r.name,r.apps){r.title(ctx)}
+        Column(Modifier.fillMaxWidth().clip(shape).background(paper).clickable{edit(r)}.padding(horizontal=16.dp,vertical=12.dp)){
+            Row(verticalAlignment=Alignment.CenterVertically){
+                if(!r.global){AppStack(r.apps);Spacer(Modifier.width(10.dp))}
+                Column(Modifier.weight(1f)){
+                    Text(name,fontSize=16.sp,lineHeight=20.sp,fontWeight=FontWeight.SemiBold,maxLines=2,overflow=TextOverflow.Ellipsis)
+                    Text(uiWord(status),color=when(status){"Active"->jade;"Blocked","Limit reached"->MaterialTheme.colorScheme.error;else->muted},
+                        fontSize=13.sp,lineHeight=18.sp)
+                }
+                Switch(r.enabled,{toggle(r,it)},modifier=Modifier.semantics{contentDescription=name})
+            }
+            if(!r.strict && (hasTime || r.opens>0)){
+                Row(Modifier.fillMaxWidth().padding(top=7.dp),verticalAlignment=Alignment.CenterVertically){
+                    val amount=if(hasTime)duration(((remaining+999)/1000).toInt())+" "+uiWord("left") else ""
+                    Text(if(r.opens>0)"$grants / "+r.opens+" "+uiWord("Openings").lowercase() else duration(r.minutes*60)+" / "+uiWord("day"),
+                        Modifier.weight(1f),color=muted,fontSize=13.sp)
+                    if(hasTime)Text(amount,color=ink,fontSize=14.sp,fontWeight=FontWeight.SemiBold)
+                }
+                val fraction=if(hasTime)remaining/(r.minutes*60000f) else (1f-grants.toFloat()/r.opens).coerceIn(0f,1f)
+                Box(Modifier.fillMaxWidth().padding(top=6.dp).height(4.dp).clip(shape).background(MaterialTheme.colorScheme.surfaceVariant)){
+                    Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(if(r.enabled)jade else muted))
+                }
+            }
+        }
+    }
+    LazyColumn(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(bottom=20.dp)){
+        item("engine"){
+            Panel{
+                Row(Modifier.fillMaxWidth().clickable(enabled=issue!=null,onClick=settings),verticalAlignment=Alignment.CenterVertically){
+                    val any=c.rules.any{it.enabled}
+                    Column(Modifier.weight(1f)){
+                        Text(uiWord("App protection"),fontWeight=FontWeight.SemiBold)
+                        if(issue!=null || !any)Note(uiWord(when{issue!=null->"Finish setup  →";c.rules.isEmpty()->"Add a rule to start";else->"All rules off"}))
+                    }
+                    Switch(d.running,{change(c.copy(enabled=it))},enabled=issue==null && any)
+                }
+                HorizontalDivider()
+                Row(Modifier.fillMaxWidth().heightIn(min=40.dp).clickable(onClick=strict),verticalAlignment=Alignment.CenterVertically){
+                    Text("Strict Mode",Modifier.weight(1f),fontWeight=FontWeight.Medium)
+                    Text(uiWord(when{lock==null->"Off";lock?.request!=null->"Unlock pending";else->"On"}),color=if(lock==null)muted else jade)
+                    Glyph("M9 6l6 6-6 6",muted)
+                }
+            }
+        }
+        if(!d.running && issue==null && d.status !in listOf("Off","Rule off","Stopped","Active"))item{Note(d.status)}
+        item("global"){
+            if(global!=null)limit(global) else Row(Modifier.fillMaxWidth().clip(shape).background(paper)
+                .clickable{edit(globalRule(emptySet(),60))}.padding(horizontal=16.dp).heightIn(min=58.dp),verticalAlignment=Alignment.CenterVertically){
+                Text(uiWord("Global daily limit"),Modifier.weight(1f),fontWeight=FontWeight.Medium)
+                Text(uiWord("Off"),color=muted)
+                Glyph("M9 6l6 6-6 6",muted)
+            }
+        }
+        item("new"){
+            Row(Modifier.fillMaxWidth().padding(top=6.dp),verticalAlignment=Alignment.CenterVertically){
+                Text(uiWord("App rules"),Modifier.weight(1f),fontWeight=FontWeight.SemiBold,fontSize=19.sp)
+                val add=uiWord("New rule")
+                FilledIconButton(onClick={edit(fresh())},modifier=Modifier.semantics{contentDescription=add}){
+                    Glyph("M5 12H19M12 5V19",MaterialTheme.colorScheme.onPrimary)
+                }
+            }
+        }
+        items(rows,key={"rule/"+it.id}){limit(it)}
+    }
+}
+
 @Composable private fun Metric(name:String,value:String) {
     Column {
         Text(value,fontSize=21.sp,fontWeight=FontWeight.Bold,color=ink)
@@ -471,22 +583,22 @@ private fun Rule.summary():String {
     OutlinedTextField(query,{query=it},placeholder={Text(uiWord("Search apps"))},singleLine=true,
         modifier=Modifier.fillMaxWidth(),shape=shape)
     Spacer(Modifier.height(10.dp))
-    Note(uiWord("Pick one or more. Essential apps are protected."))
+
     val list=apps.filter { it.label.contains(query,true) || it.pkg.contains(query,true) }
     LazyColumn(Modifier.weight(1f),contentPadding=PaddingValues(vertical=10.dp)){
         items(list,key={it.pkg}) { app ->
             val checked=app.pkg in selected
-            Row(Modifier.fillMaxWidth().clip(shape).background(if(checked)MaterialTheme.colorScheme.secondaryContainer else bg)
+            Row(Modifier.fillMaxWidth().clip(shape).background(if(checked)MaterialTheme.colorScheme.secondaryContainer else paper)
                 .clickable(enabled=!app.protected || checked) {selected=if(checked)selected-app.pkg else selected+app.pkg}
                 .padding(10.dp),verticalAlignment=Alignment.CenterVertically) {
                 AppIcon(app.pkg)
                 Text(app.label,Modifier.weight(1f).padding(horizontal=10.dp),maxLines=1,overflow=TextOverflow.Ellipsis)
-                if(app.protected) Note("Protected") else Checkbox(checked,null)
+                if(app.protected) Note(uiWord("Protected")) else Checkbox(checked,null)
             }
         }
     }
-    Button(onClick={done(selected)},enabled=selected.isNotEmpty(),modifier=Modifier.fillMaxWidth().padding(vertical=8.dp)){
-        Text("Next · ${selected.size} selected")
+    Button(onClick={done(selected)},enabled=selected.isNotEmpty(),modifier=Modifier.fillMaxWidth().padding(vertical=8.dp).height(52.dp)){
+        Text(uiWord("Next")+"  ·  "+selected.size)
     }
 }
 
@@ -505,15 +617,15 @@ private fun BlockPeriod.hours()=if(start==end)"All day" else start.clock()+" –
 
 @Composable private fun WeekButtons(days:Int,change:(Int)->Unit){
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(3.dp)){
-        listOf("M","T","W","T","F","S","S").forEachIndexed{i,name->
+        (if(english())listOf("M","T","W","T","F","S","S") else listOf("L","M","M","J","V","S","D")).forEachIndexed{i,name->
             val bit=1 shl i
             val on=days and bit!=0
             Box(Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(14.dp))
-                .background(if(on)forest else bg)
+                .background(if(on)MaterialTheme.colorScheme.secondaryContainer else paper)
                 .semantics{contentDescription=dayText(bit)}
                 .clickable {val next=days xor bit;if(next!=0)change(next)},
                 contentAlignment=Alignment.Center){
-                Text(name,color=if(on)leaf else muted,fontWeight=FontWeight.SemiBold)
+                Text(name,color=if(on)jade else muted,fontWeight=FontWeight.SemiBold)
             }
         }
     }
@@ -524,7 +636,7 @@ private fun BlockPeriod.hours()=if(start==end)"All day" else start.clock()+" –
     var b by remember { mutableStateOf(initial) }
     var deleting by remember { mutableStateOf(false) }
     AlertDialog(onDismissRequest=close,
-        title={Text(if(existing)"Edit schedule" else "Add schedule")},
+        title={Text(uiWord(if(existing)"Edit schedule" else "Add schedule"))},
         text={
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)){
                 OutlinedTextField(b.name,{b=b.copy(name=it.take(36))},Modifier.fillMaxWidth(),singleLine=true,
@@ -574,7 +686,13 @@ private fun BlockPeriod.hours()=if(start==end)"All day" else start.clock()+" –
         else if(index==list.size)changed.add(item) else changed[index]=item
         update(r.copy(schedules=changed))
     }
-    Heading("Scheduled blocking")
+    Row(Modifier.fillMaxWidth().clickable{editing=list.size}.heightIn(min=48.dp),verticalAlignment=Alignment.CenterVertically){
+        Text(uiWord("Scheduled blocking"),Modifier.weight(1f),fontWeight=FontWeight.SemiBold)
+        val add=uiWord("Add schedule")
+        FilledTonalIconButton(onClick={editing=list.size},modifier=Modifier.semantics{contentDescription=add}){
+            Glyph("M5 12H19M12 5V19",jade)
+        }
+    }
     list.forEachIndexed{i,b->
         Row(Modifier.fillMaxWidth().clip(shape).background(paper).clickable{editing=i}
             .padding(horizontal=14.dp,vertical=10.dp),verticalAlignment=Alignment.CenterVertically){
@@ -586,7 +704,6 @@ private fun BlockPeriod.hours()=if(start==end)"All day" else start.clock()+" –
             Switch(b.enabled,{replace(i,b.copy(enabled=it))})
         }
     }
-    OutlinedButton(onClick={editing=list.size},modifier=Modifier.fillMaxWidth()){Text("Add schedule")}
     editing?.let { index->
         ScheduleDialog(list.getOrNull(index)?:BlockPeriod(1350,450),index<list.size,{editing=null}){
             replace(index,it)
@@ -640,8 +757,9 @@ private fun BlockPeriod.hours()=if(start==end)"All day" else start.clock()+" –
     val title=remember(r.apps){r.apps.take(3).joinToString(" · "){ctx.label(it)}}
     Column {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+            Panel {
             Row(Modifier.fillMaxWidth().clickable {pick()},verticalAlignment=Alignment.CenterVertically) {
-                AppIcon(r.apps.first())
+                AppStack(r.apps)
                 Text(title,Modifier.weight(1f).padding(horizontal=10.dp),maxLines=2,overflow=TextOverflow.Ellipsis)
                 TextButton(onClick=pick){Text(uiWord("Change"))}
             }
@@ -649,15 +767,16 @@ private fun BlockPeriod.hours()=if(start==end)"All day" else start.clock()+" –
                 Text(uiWord("Enabled"),Modifier.weight(1f))
                 Switch(r.enabled,{update(r.copy(enabled=it))})
             }
+            if(!r.global)OutlinedTextField(r.name,{update(r.copy(name=it.take(36)))},label={Text(uiWord("Name · optional"))},
+                modifier=Modifier.fillMaxWidth(),singleLine=true)
+            }
             if(r.global){
                 DurationField(uiWord("Daily time limit"),DurationKind.DAILY,r.minutes*60,Modifier.fillMaxWidth(),required=true){
                     if(it!=null)update(r.copy(minutes=it/60))
                 }
                 Note(uiWord("One shared budget. Resets at midnight."))
             } else {
-            OutlinedTextField(r.name,{update(r.copy(name=it.take(36)))},label={Text(uiWord("Name · optional"))},
-                modifier=Modifier.fillMaxWidth(),singleLine=true)
-            ScheduleRows(r,update)
+            Panel {
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
                 Text(uiWord("Usual restrictions"),Modifier.weight(1f),fontWeight=FontWeight.Bold,color=ink)
                 Switch(!r.strict,{update(r.copy(strict=!it,schedules=r.periods))})
@@ -677,6 +796,9 @@ private fun BlockPeriod.hours()=if(start==end)"All day" else start.clock()+" –
                 }
 
                 if(!valid)Note("Up to 9999 openings.")
+            }
+            }
+            if(!r.strict) Panel {
                 Heading(uiWord("Usual hours"))
                 WeekButtons(r.days){update(r.copy(days=it))}
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
@@ -690,14 +812,15 @@ private fun BlockPeriod.hours()=if(start==end)"All day" else start.clock()+" –
             }
             if(r.start>=r.end)Note(uiWord(if(r.start==r.end)"All day · equal times" else "Ends the following day"))
             }
+            ScheduleRows(r,update)
             }
             if(existing && !r.global) TextButton(onClick={confirm=true}){Text(uiWord("Delete rule"),color=MaterialTheme.colorScheme.error)}
         }
         Button(onClick={
             save(if(r.strict)r else r.copy(opens=o))
-        },modifier=Modifier.fillMaxWidth().padding(vertical=10.dp),enabled=valid){Text(uiWord("Save rule"))}
+        },modifier=Modifier.fillMaxWidth().padding(vertical=10.dp).height(52.dp),enabled=valid){Text(uiWord("Save rule"))}
     }
-    if(confirm)AlertDialog(onDismissRequest={confirm=false},title={Text("Delete this rule?")},
+    if(confirm)AlertDialog(onDismissRequest={confirm=false},title={Text(if(english())"Delete this rule?" else "Supprimer cette règle ?")},
         confirmButton={TextButton(onClick={save(null)}){Text("Delete")}},
         dismissButton={TextButton(onClick={confirm=false}){Text(uiWord("Cancel"))}})
 }
@@ -769,9 +892,9 @@ private fun Daily.summary()="~ "+duration((statisticsMillis/1000).toInt())+" · 
 @Composable private fun Setup(access:Access) {
     val activity=LocalContext.current as Activity
     Panel {
-        Heading("Quick setup")
-        Note("Usage detects app changes. Display access shows the pause.")
-        Note("Switching from Zen2027? Stop both engines there before enabling protection here. Android permissions must be granted again.")
+        Heading(uiWord("Quick setup"))
+        if(!access.usage || !access.overlay)Note("Usage detects app changes. Display access shows the pause.")
+        if(!access.usage || !access.overlay)Note("Stop other blockers before enabling protection.")
         Permission("Usage data access",access.usage){activity.settings(Settings.ACTION_USAGE_ACCESS_SETTINGS)}
         if(!access.usage) {
             Note("Restricted? Only if you trust this APK, open Settings → Apps → Cap2027 → ⋮ → Allow restricted settings.")
@@ -812,7 +935,7 @@ private fun Daily.summary()="~ "+duration((statisticsMillis/1000).toInt())+" · 
             }
             if(showReport||detailed)Note(report)
             if(detailed)Note("15 min · includes local replies. Export before switching off.")
-            OutlinedButton(onClick=export){Text("Export report")}
+            OutlinedButton(onClick=export){Text(uiWord("Export report"))}
         }
         Panel {
             Heading("Services")
@@ -850,7 +973,7 @@ private fun Daily.summary()="~ "+duration((statisticsMillis/1000).toInt())+" · 
 }
 @Composable private fun Permission(name:String,granted:Boolean,action:()->Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick=action).padding(vertical=9.dp),verticalAlignment=Alignment.CenterVertically) {
-        Text(name,modifier=Modifier.weight(1f))
+        Text(uiWord(name),modifier=Modifier.weight(1f))
         Text(if(granted)"Granted" else "Review",color=jade,fontWeight=FontWeight.SemiBold)
     }
 }
@@ -863,33 +986,40 @@ private fun Daily.summary()="~ "+duration((statisticsMillis/1000).toInt())+" · 
     val enabled=policy.enabled
     val stopped=Web.live==null && status!="Starting…"
     Column(Modifier.fillMaxWidth().padding(top=8.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-        Row(verticalAlignment=Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().clip(shape).background(paper).padding(16.dp),verticalAlignment=Alignment.CenterVertically) {
             Column(Modifier.weight(1f)){
                 Text("VPN",fontWeight=FontWeight.SemiBold,fontSize=18.sp,color=ink)
-                Text(status,color=muted,fontSize=13.sp,lineHeight=17.sp)
+                Text(uiWord(status),color=muted,fontSize=13.sp,lineHeight=17.sp)
             }
             Switch(prefs.requested && !stopped,{if(it)ask=true else toggle(false)},
                 enabled=enabled.isNotEmpty() || prefs.requested)
         }
-        Column(Modifier.fillMaxWidth().clip(shape).background(paper).padding(horizontal=14.dp,vertical=4.dp)){
+        Spacer(Modifier.height(3.dp))
+        Heading(uiWord("Filters"))
+        Column(Modifier.fillMaxWidth().clip(shape).background(paper).padding(horizontal=16.dp,vertical=6.dp)){
             Category.values().forEach { cat ->
                 val checked=cat in enabled
                 fun select(on:Boolean) {
                     if(!Web.edit {it.copy(policy=it.policy.copy(enabled=if(on)it.policy.enabled+cat else it.policy.enabled-cat))})return
                     if(Web.state.value.policy.enabled.isEmpty() && Web.state.value.requested)toggle(false)
                 }
-                Row(Modifier.fillMaxWidth().heightIn(min=48.dp)
+                if(cat.ordinal>0)HorizontalDivider()
+                Row(Modifier.fillMaxWidth().heightIn(min=56.dp)
                     .clickable { if(cat==Category.CUSTOM)details() else select(!checked) },
                     verticalAlignment=Alignment.CenterVertically) {
-                    Text(if(cat==Category.CUSTOM)"Custom websites  ·  ${policy.custom.size}" else uiWord(cat.label),
+                    Text(if(cat==Category.CUSTOM)uiWord("Custom websites")+"  ·  "+policy.custom.size else uiWord(cat.label),
                         Modifier.weight(1f),fontSize=15.sp,color=ink,fontWeight=FontWeight.Medium)
                     Switch(checked,{ if(it && cat==Category.CUSTOM && policy.custom.isEmpty())details() else select(it) })
                 }
             }
-            HorizontalDivider()
-            TextButton(onClick=details,modifier=Modifier.fillMaxWidth()){
-                Text(uiWord("Domains, exceptions & updates  ›"))
+        }
+        Row(Modifier.fillMaxWidth().clip(shape).background(paper).clickable(onClick=details).padding(horizontal=16.dp)
+            .heightIn(min=62.dp),verticalAlignment=Alignment.CenterVertically){
+            Column(Modifier.weight(1f)){
+                Text(uiWord("Domains & updates"),fontWeight=FontWeight.SemiBold)
+                Note("Exceptions  ·  "+policy.exceptions.size)
             }
+            Glyph("M9 6l6 6-6 6",muted)
         }
         if(enabled.isEmpty())Note("Select a category, then switch on Web protection.")
     }
@@ -928,12 +1058,7 @@ private fun Daily.summary()="~ "+duration((statisticsMillis/1000).toInt())+" · 
         }
     }
     Feed {
-        Panel {
-            Heading(status)
-            if(prefs.interruption>0)Note("Last interruption · "+date.format(Date(prefs.interruption)))
-            Note("Share a link to Cap2027 to check its domain. DNS blocks stay silent.")
-            Note("Covers system DNS. Browser secure DNS, proxies and cached connections can bypass it.")
-        }
+        if(prefs.interruption>0)Note(status+" · "+date.format(Date(prefs.interruption)))
         Panel {
             Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                 FilterChip(!allow,{allow=false;invalid=false},label={Text("Blocked")})
@@ -1041,7 +1166,7 @@ private fun durationText(ms:Long):String {
 
 @Composable private fun StrictRow(label:String,value:Boolean,change:(Boolean)->Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min=48.dp).clickable {change(!value)},verticalAlignment=Alignment.CenterVertically){
-        Text(label,Modifier.weight(1f),fontSize=15.sp,color=ink)
+        Text(uiWord(label),Modifier.weight(1f),fontSize=15.sp,color=ink)
         Switch(value,change)
     }
 }
@@ -1090,7 +1215,7 @@ private fun durationText(ms:Long):String {
     val active = state == FocusAdmin.Status.ACTIVE
     Panel {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Advanced protection", Modifier.weight(1f), color=ink,
+            Text(uiWord("Advanced protection"), Modifier.weight(1f), color=ink,
                 fontSize=18.sp, fontWeight=FontWeight.SemiBold)
             Text(when(state) {
                 FocusAdmin.Status.ACTIVE -> "On"
@@ -1104,7 +1229,7 @@ private fun durationText(ms:Long):String {
                 .clickable(enabled=visible && !removing && (!locked || !hasPin)){
                     action=if(hasPin)AdminAction.CLEAR else AdminAction.SET
                 },verticalAlignment=Alignment.CenterVertically){
-                Text("PIN protection",Modifier.weight(1f),color=ink)
+                Text(uiWord("PIN protection"),Modifier.weight(1f),color=ink)
                 Text(if(hasPin)"On" else "Off",color=if(hasPin)jade else muted,fontWeight=FontWeight.SemiBold)
             }
             if(hasPin && !locked) {
@@ -1129,11 +1254,11 @@ private fun durationText(ms:Long):String {
                 }
             }
             FocusAdmin.Status.OFF -> {
-                Note("Optional device admin adds an uninstall step. Android may hide Stop. No device policies requested.")
+                Note(if(english())"Extra uninstall step. Android may hide Stop. No device policies." else "Étape avant désinstallation. Android peut masquer Arrêter. Aucune politique demandée.")
                 OutlinedButton(onClick={
                     problem = if (FocusAdmin.request(context)) "" else "Could not open Android approval. Check Device admin apps in Settings."
                     state = FocusAdmin.status(context)
-                }, enabled=visible) { Text("Review in Android") }
+                }, enabled=visible) { Text(uiWord("Review in Android")) }
             }
             FocusAdmin.Status.UNSUPPORTED -> Note("Device administration is unavailable on this device.")
             FocusAdmin.Status.UNKNOWN -> Note("Check Cap2027 in Settings → Device admin apps.")
@@ -1266,9 +1391,8 @@ private fun durationText(ms:Long):String {
     val dnsFields=Guard.values().drop(6).toSet()
     fun groupName(rule:Rule)=rule.name.ifBlank {rule.apps.take(3).joinToString(", "){ctx.label(it)}}
     Feed {
-        Panel {
-            Heading(if(active==null)"Protect your settings" else "Strict Mode is on")
-            Note("Unlock to relax protected limits.")
+        if(active!=null) Panel {
+            Heading("Strict Mode is on")
             if(active!=null){
                 if(profile.apps)Note("Apps · "+if(d.running)"Running" else "Not running")
                 if(profile.web)Note("Web · "+live)
@@ -1319,7 +1443,7 @@ private fun durationText(ms:Long):String {
             }
         } else {
             Panel {
-                DurationField("Unlock delay",DurationKind.UNLOCK,delaySeconds,Modifier.fillMaxWidth()){
+                DurationField(uiWord("Unlock delay"),DurationKind.UNLOCK,delaySeconds,Modifier.fillMaxWidth()){
                     delaySeconds=requireNotNull(it)
                 }
                 OutlinedButton(onClick={

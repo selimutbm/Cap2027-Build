@@ -45,7 +45,7 @@ private fun LazyListState.selection(count:Int):Int {
                 jobs.launch {state.animateScrollToItem(i)}
             },contentAlignment=Alignment.Center){
                 Text(uiWord(label(i)),modifier=Modifier.graphicsLayer{scaleX=emphasis;scaleY=emphasis},
-                    fontSize=22.sp,maxLines=1,
+                    fontSize=23.sp,maxLines=1,
                     fontWeight=if(chosen)FontWeight.Bold else FontWeight.Normal,
                     color=if(chosen)MaterialTheme.colorScheme.onSurface else
                         MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha=.55f))
@@ -61,7 +61,7 @@ private fun LazyListState.selection(count:Int):Int {
     val scale=kind.best(seconds?:0)
     val caption=if(seconds==null)"No limit" else if(seconds==0)"No wait" else
         (seconds/scale.seconds).toString()+" "+listOf("sec","min","h","d")[scale.ordinal]
-    Column(modifier.clip(RoundedCornerShape(16.dp)).background(palette.surfaceVariant.copy(alpha=.48f))
+    Column(modifier.clip(RoundedCornerShape(16.dp)).background(palette.surfaceVariant)
         .clickable {open=true}.padding(horizontal=14.dp,vertical=10.dp)){
         Text(title,fontSize=13.sp,color=palette.onSurfaceVariant)
         Row(verticalAlignment=Alignment.CenterVertically){
@@ -83,7 +83,7 @@ private fun LazyListState.selection(count:Int):Int {
         range.first+number.selection(range.last-range.first+1)
     }}
     LaunchedEffect(current,unit,unitState.isScrollInProgress){if(!unitState.isScrollInProgress)amount=current}
-    AlertDialog(onDismissRequest={open=false},title={Text(title,fontWeight=FontWeight.SemiBold)},
+    AlertDialog(onDismissRequest={open=false},title={Text(title,style=MaterialTheme.typography.headlineSmall)},
         text={
             Column {
                 Box(Modifier.fillMaxWidth().height(rowHeight*3)){

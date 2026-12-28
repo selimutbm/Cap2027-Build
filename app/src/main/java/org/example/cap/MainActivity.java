@@ -62,6 +62,7 @@ public class MainActivity extends Activity {
     };
     private FrameLayout frame;
     private boolean ready;
+    private static final int CAP_LIMITS = 7105;
     private boolean launchAnimation;
     private boolean askedPermission;
     private String pendingDestination;
@@ -354,8 +355,8 @@ public class MainActivity extends Activity {
             runOnUiThread(()->{
                 if(!resumed || isFinishing() || isDestroyed() || !hasWindowFocus() || webView==null ||
                         !"file:///android_asset/index.html".equals(webView.getUrl()))return;
-                startActivity(new Intent(MainActivity.this,org.example.focus.MainActivity.class)
-                    .putExtra("page",page).putExtra("key",key).putExtra("fr",!Lang.english()).putExtra("dark",dark));
+                startActivityForResult(new Intent(MainActivity.this,org.example.focus.MainActivity.class)
+                    .putExtra("page",page).putExtra("key",key).putExtra("fr",!Lang.english()).putExtra("dark",dark), CAP_LIMITS);
             });
         }
         @JavascriptInterface public void openProtection() {
@@ -420,6 +421,12 @@ public class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if(requestCode==CAP_LIMITS){
+            String tab=data==null?null:data.getStringExtra("capTab");
+            if(resultCode==RESULT_OK && java.util.Arrays.asList("screen","home","goals","nutrition","lift").contains(tab))
+                webView.post(()->evaluate("window.capProtectionTab && window.capProtectionTab("+JSONObject.quote(tab)+")"));
+            return;
+        }
         if(requestCode==SCAN_FOOD){
             pendingBarcode=resultCode==RESULT_OK && data!=null?data.getStringExtra("SCAN_RESULT"):"";
             if(pendingBarcode==null)pendingBarcode="";
@@ -502,6 +509,10 @@ public class MainActivity extends Activity {
         ((Lang)getApplication()).getCoordinator().paused();
         resumed = false;
         super.onPause();
+    }
+    @Override protected void onRestart() {
+        super.onRestart();
+        evaluate("window.capHomeReturn && window.capHomeReturn()");
     }
     @Override protected void onResume() {
         super.onResume();evaluate("window.capLanguageChanged && window.capLanguageChanged()");

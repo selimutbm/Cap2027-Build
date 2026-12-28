@@ -117,6 +117,11 @@ function content(s,u,sh,archives) {
         case 'screen-date':return head(I18n.t('msg_choose_a_date'),I18n.t('msg_screen_time'))+form('screen-date',field(I18n.t('msg_date_in_week'),'date','date',u.weekDay||u.screenWeek,'max="'+M.today()+'" required'),I18n.t('msg_show'));
         case 'cal-date':return head(I18n.t('msg_choose_a_month'),I18n.t('msg_habits'))+form('cal-date',field(I18n.t('msg_month'),'month','month',u.habitMonth,'required'),I18n.t('msg_show_calendar'));
         case 'report-date':return head(I18n.t('msg_choose_a_month'),I18n.t('msg_monthly_review'))+form('report-date',field(I18n.t('msg_month'),'month','month',u.report,'required'),I18n.t('msg_show_review'));
+        case 'sm-insights':{
+            const c=Smart.context(s,u),key=sh.id.slice(2);
+            const group=sh.id.startsWith('g:')?c.r?.rules.find(x=>x.id===key):null;
+            return head('Insights')+(Smart.cards(c,sh.id.startsWith('p:')?key:'',group,true)+(!sh.id?Smart.activity(c):'')||'<p>—</p>');
+        }
         case 'sm-info':return head(I18n.t('msg_data_sources'))+'<p>'+E(sh.id)+'</p>';
         case 'sm-log':return head(I18n.en?'Attempts':'Tentatives')+Smart.attempts(Smart.context(s,u),sh.id||'',true);
         case 'sm-app':return head(M.appLabel(sh.id,s))+Smart.detail(s,u,sh);

@@ -1578,8 +1578,11 @@ h2,.section-head h2{font-size:1.15rem;letter-spacing:-.03em;font-weight:650}
 .sm-status .sm-tap span{flex:1}
 .sm-status .sm-tap small{display:block;color:var(--mute);font-size:.78rem;font-weight:400;margin-top:2px}
 .sm-status .sm-tap i.on{background:#45a475}
-.sm-tabs.title-row,[data-page=settings]>.title-row{justify-content:flex-start;gap:6px;margin-left:-9px}
-.sm-tabs h1{font-size:clamp(2rem,8vw,2.55rem)}
+[data-page=settings]>.title-row{justify-content:flex-start;gap:6px;margin-left:-9px}
+.sm-preview{background:var(--tint);padding:6px 16px;border-radius:20px;margin-block:12px}
+.sm-preview small{display:block;color:var(--accent);margin-bottom:3px}
+.sm-preview b{font-size:.96rem}
+.sm-preview .icon:first-child{color:var(--accent)}
 .sm-tap b{font-weight:600}
 .sm-panel{padding-block:7px}
 .sm-panel .sm-tap{padding-block:5px}

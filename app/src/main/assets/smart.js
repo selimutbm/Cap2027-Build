@@ -141,8 +141,10 @@ const native=(route,text)=>V.link(text,'sm-native',route);
 const info=(name,value)=>'<div class="between sm-line"><span>'+E(name)+'</span><b>'+E(value)+'</b></div>';
 const panel=html=>'<section class="sm-panel">'+html+'</section>';
 const small=text=>'<div class="small">'+E(text)+'</div>';
-function cards(c,p,g){
- const list=insights(c,p,g);
+function cards(c,p,g,full=false,list=insights(c,p,g)){
+ if(!list.length)return '';
+ if(!full)return tap('sm-insights',g?'g:'+g.id:p?'p:'+p:'',
+     V.icon('chart')+'<span class="flex1"><small>Insights</small><b>'+E(list[0].head)+'</b></span>'+V.icon('right'),'sm-preview');
  return list.map(x=>'<article class="sm-hint"><div class="between"><b>'+E(x.head)+'</b>'+V.round('info',I18n.t('msg_data_sources'),'sm-info',x.why,true)+tap('sm-hide',x.key,'×','sm-x')+'</div>'+small(x.detail)+(x.route?native(x.route,T('Review','Examiner')):'')+'</article>').join('');
 }
 function attempts(c,key='',expanded=false){
@@ -150,6 +152,7 @@ function attempts(c,key='',expanded=false){
  if(!a)return c.r?.truncated?small(T('Log too large','Journal trop volumineux')):'';
  const count=(n,en,fr)=>n+' '+T(en,fr)+(n===1?'':'s');
  const headline=E(count(a[0],'attempt','tentative')+' · '+a[1]+T(' granted',' accès')+' · '+count(a[2],'exit','abandon'));
+ if(!expanded&&!a[0])return '';
  if(!expanded)return tap('sm-log',key,'<span class="flex1">'+headline+'</span>'+V.icon('right'),'sm-summary');
  return headline+info(T('Voluntary exits','Taux d’abandon'),ratio(a))+small(T('Exits ÷ (exits + grants). Interruptions and blocks excluded.','Abandons ÷ (abandons + accès). Interruptions et refus exclus.'))+
     info(T('Blocked','Refus'),a[3])+c.period.map(d=>{const x=totals(c.r,[d],key);return x?info(M.dateLabel(d),x[0]+' / '+x[1]+' / '+x[2]):'';}) .join('');
@@ -159,9 +162,6 @@ function budget(r){
  return '<div class="sm-budget">'+info(T('Remaining today','Reste aujourd’hui'),time(Math.max(0,r.minutes*min-r.used))+' / '+time(r.minutes*min))+V.rail(100*r.used/(r.minutes*min))+'</div>';
 }
 const tabName=id=>({overview:T('Overview','Aperçu'),limits:T('App Limits','Limites'),web:T('Web Protection','Protection web')})[id];
-function nav(u){
- return '<div class="sm-tabs title-row">'+V.round('back',tabName('overview'),'sm-tab','overview',true)+'<h1>'+tabName(u.smTab)+'</h1></div>';
-}
 function groupTime(c,r){
  const pkgs=new Set(r.apps.filter(p=>!M.isExcluded(c.s,p)));
  const values=c.dates.map(d=>union(c.s.usageDays[d],pkgs)).filter(x=>x!=null);
@@ -169,44 +169,31 @@ function groupTime(c,r){
 }
 function row(c,r){
  const total=groupTime(c,r);
- return tap('sm-group',r.id,'<span class="flex1"><b>'+E(title(c.s,r))+'</b>'+small(stateText(r.on)+(total!=null?' · '+time(total):''))+budget(r)+'</span>'+V.icon('right'));
+ return tap('sm-group',r.id,'<span class="flex1"><b>'+E(title(c.s,r))+'</b>'+small(stateText(r.on)+(total!=null?' · '+time(total):''))+'</span>'+V.icon('right'));
 }
 function overview(c,month=false){
  const r=c.r,today=c.by.get(M.today()),goal=c.target;
  const global=r?.rules.find(x=>x.global&&x.on);
- const groups=(r?.rules||[]).filter(x=>!x.global&&x.apps.length>1).map(x=>[x,groupTime(c,x)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
  const goalProgress=today&&!month&&c.w.dates.includes(M.today())&&today.value!=null?'<div class="day-target">'+info(T('Today','Aujourd’hui'),time(today.value*hr)+' / '+time(goal))+V.rail(today.value*hr/goal*100)+'</div>':'';
  const status=month?'':'<div class="sm-status">'+['limits','web'].map((k,i)=>{
     const on=i?r?.web:r?.running;
     const hint=!r?'…':(i?r.webPending&&!on:r.enabled&&!on)?T('Check access','Vérifier'):stateText(on);
-    return tap('sm-tab',k,'<i class="'+(on?'on':'')+'"></i><span>'+tabName(k)+'<small>'+E(hint)+'</small></span>'+V.icon('right'));
+    return tap('sm-native',i?'web:':'apps:','<i class="'+(on?'on':'')+'"></i><span>'+tabName(k)+'<small>'+E(hint)+'</small></span>'+V.icon('right'));
  }).join('')+'</div>';
  const left=!month&&global&&r.running?tap('sm-group',global.id,'<span class="flex1">'+E(title(c.s,global))+budget(global)+'</span>'):'';
  const stats=month?info(T('Within goal','Objectif tenu'),c.full.filter(d=>c.by.get(d).value*hr<=goal).length+' / '+c.full.length)+
     c.ranked.filter(x=>!M.isExcluded(c.s,x.pkg)&&x.hours*3600>=60).slice(0,3).map(x=>appRow(c,x.pkg,x.hours*hr)).join(''):'';
- const more=left+stats+attempts(c)+
-    (groups.length?small(T('Top groups','Groupes principaux'))+groups.slice(0,3).map(([g])=>row(c,g)).join(''):'');
- return (month?V.sectionHead(I18n.t('msg_screen_time')):'')+goalProgress+status+(more?panel(more):'')+cards(c);
+ const more=left+stats;
+ const lead=insights(c)[0];
+ const activity=lead?cards(c,'',null,false,[lead]):r&&(r.rules.length||attempts(c))?tap('sm-insights','','<span class="flex1">'+T('Activity','Activité')+'</span>'+V.icon('right'),'sm-summary'):'';
+ return (month?V.sectionHead(I18n.t('msg_screen_time')):'')+goalProgress+status+(more?panel(more):'')+activity;
+}
+function activity(c){
+ const groups=(c.r?.rules||[]).map(x=>[x,groupTime(c,x)]).sort((a,b)=>b[1]-a[1]);
+ return attempts(c)+groups.map(([g])=>row(c,g)).join('');
 }
 function content(s,u){
- const c=context(s,u),r=c.r;
- if(u.page==='month'||!u.smTab||u.smTab==='overview')return overview(c,u.page==='month');
- if(!r)return panel(small(u.smartError?T('Data unavailable','Données indisponibles'):'…')+native(u.smTab==='web'?'web:':'apps:',T('Settings','Réglages')));
- const opts=native('settings:',T('Access & diagnostics','Accès et diagnostic'));
- const open=(dest,label,value,caption='')=>tap('sm-native',dest,'<span class="flex1"><b>'+E(label)+'</b>'+ (caption?small(caption):'')+'</span><span class="sm-value">'+E(value)+'</span>'+V.icon('right'));
- if(u.smTab==='web'){
-    const cats={ADULT:T('Adult content','Contenu adulte'),BET:T('Gambling','Jeux d’argent'),RISK:T('Malware & phishing','Malwares et hameçonnage'),SOCIAL:T('Social media','Réseaux sociaux'),ADS:T('Ads & trackers','Publicités et traqueurs'),CUSTOM:T('Custom domains','Domaines personnels')};
-    const enabled=Object.entries(cats).filter(([k])=>r.cats.includes(k)).map(([,v])=>v).join(' · ');
-    return panel(open('web:',T('VPN & filters','VPN et filtres'),r.web?stateText(true):r.webPending?T('Check VPN','Vérifier'):stateText(false),enabled||T('No filters','Aucun filtre'))+
-        open('domains:',T('Domains & updates','Domaines et mises à jour'),'',T('Custom','Personnels')+' · '+(r.custom??'—')+'   /   Exceptions · '+(r.exceptions??'—')))+opts;
- }
- const g=r.rules.find(x=>x.global);
- const rows=r.rules.filter(x=>!x.global).map(x=>row(c,x)).join('');
- return panel(open('apps:',T('App protection','Protection'),r.running?stateText(true):r.enabled?T('Check access','Vérifier les accès'):stateText(false))+
-    (g?row(c,g):open('global:',T('Global daily limit','Plafond quotidien'),stateText(false))))+
-    V.sectionHead(T('Rules','Règles'),rows?V.round('plus',T('Add rule','Ajouter une règle'),'sm-native','new:'):'')+
-    (rows?panel(rows):native('new:',T('Create your first rule','Créer une première règle')))+
-    panel(open('strict:','Strict Mode',stateText(r.strict),T('PIN & advanced protection','PIN et protection avancée')))+opts;
+ return overview(context(s,u),u.page==='month');
 }
 function appRow(c,p,ms){
  return tap('sm-app',p,V.usageIcon(p)+'<span class="flex1">'+E(label(c.s,p))+'</span><b>'+time(ms)+'</b>',M.isExcluded(c.s,p)?'usage-excluded':'');
@@ -220,7 +207,7 @@ function ruleInfo(c,r){
     if(r.opens)flags.push(r.grants+'/'+r.opens+T(' grants',' accès'));
  }
  if(r.scheduled)flags.push(T('Schedule','Horaires'));
- return panel(small(flags.join(' · '))+budget(r)+native('edit:'+r.id,T('Edit','Modifier')));
+ return panel(info(kind,flags[1])+budget(r)+flags.slice(2).map(small).join('')+native('edit:'+r.id,T('Edit','Modifier')));
 }
 function detail(s,u,sh){
  const c=context(s,u),r=c.r,group=sh.type==='sm-group',id=sh.id,g=group?r?.rules.find(x=>x.id===id):null;
@@ -240,7 +227,7 @@ function detail(s,u,sh){
  const visits=a.count&&a.starts?panel(info(T('Observed visits','Visites observées'),a.starts)+info(T('Average visit','Visite moyenne'),time(a.total/a.starts))+
     info(T('Peak hour','Heure de pointe'),peakHour+'–'+(peakHour+1)+' h')+small(a.count+' / '+c.dates.length+T(' days · foreground intervals',' jours · périodes au premier plan'))):'';
  const links=r?.rules.filter(x=>x.apps.includes(id))||[];
- const limits=links.map(x=>tap('sm-group',x.id,'<b class="flex1">'+E(title(s,x))+'</b>'+V.icon('right'))+ruleInfo(c,x)).join('');
+ const limits=links.map(x=>tap('sm-group',x.id,'<b class="flex1">'+E(title(s,x))+'</b>'+V.icon('right'))).join('');
  const why=Object.hasOwn(r?.effective||{},id)?r.effective[id]:null;
  const reasons={schedule:T('Scheduled block','Blocage horaire'),quota:T('Daily limit','Quota quotidien'),wait:T('Longest wait','Attente maximale'),access:T('Shortest access','Durée minimale'),balance:T('Smallest budget','Budget minimal')};
  const last=c.dates.map(d=>M.plusDays(d,-7)),prev=c.dates.length&&c.dates.concat(last).every(c.good)?profile(c,id,last).total:null;
@@ -248,5 +235,5 @@ function detail(s,u,sh){
  return common+weekly+visits+cards(c,id)+V.sectionHead(tabName('limits'))+
     (why?why.map(([kind,rid])=>small(reasons[kind]+' · '+title(s,links.find(l=>l.id===rid)))).join(''):'')+limits+native('new:'+id,T('Add a rule','Créer une règle'))+history;
 }
-return {attempts,context,windowFor,comparisons,profile,union,totals,ratio,insights,nav,content,detail,hide,title};
+return {attempts,context,windowFor,comparisons,profile,union,totals,ratio,insights,activity,cards,content,detail,hide,title};
 })();
